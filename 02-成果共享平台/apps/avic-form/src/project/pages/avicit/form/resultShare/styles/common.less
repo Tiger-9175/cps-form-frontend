@@ -1,0 +1,379 @@
+@import './variables.less';
+
+// ============================================================================
+// ★ 改造点 9：样式 scope 化 —— 全部样式限定在平台根类 .rs-scope 之下，
+//   避免与 avic 全局（@import avic-default.less 注入）同名类/色板互相污染。
+//   壳根节点 class="result-share-index rs-scope"。无裸 html/body/#app/:root 顶层选择器。
+// ============================================================================
+.rs-scope {
+  // ============================================================
+  // 通用页面级样式（列表页四段式 / 左树右表 / 附件槽位 / 空状态）
+  // ============================================================
+
+  /* ===== 页面容器 ===== */
+  .page-wrap {
+    width: 100%;
+  }
+
+  .page-card {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-xl;
+  }
+
+  /* ===== 左树 + 右主区 ===== */
+  .split-layout {
+    display: flex;
+    gap: @space-lg;
+    align-items: stretch;
+    min-height: 520px;
+  }
+
+  .split-aside {
+    flex: 0 0 250px;
+    width: 250px;
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-md;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+
+  .split-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: @space-md;
+  }
+
+  /* ===== ① 筛选区 ===== */
+  .filter-bar {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-lg @space-xl;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: @space-md @space-lg;
+
+    .filter-item {
+      display: flex;
+      align-items: center;
+      gap: @space-sm;
+
+      .filter-label {
+        color: @text-color-secondary;
+        font-size: @font-size-body;
+        white-space: nowrap;
+      }
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      gap: @space-sm;
+      margin-left: auto;
+    }
+
+    .filter-more {
+      color: @brand-primary;
+      cursor: pointer;
+      font-size: @font-size-body;
+      user-select: none;
+    }
+  }
+
+  /* ===== ② 操作区 ===== */
+  .action-bar {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-md @space-xl;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: @space-sm;
+
+    .action-left {
+      display: flex;
+      align-items: center;
+      gap: @space-md;
+      color: @text-color-secondary;
+      font-size: @font-size-body;
+
+      .action-count {
+        color: @text-color;
+        font-weight: @font-weight-semibold;
+        font-family: @font-family-data;
+      }
+    }
+
+    .action-right {
+      display: flex;
+      align-items: center;
+      gap: @space-sm;
+    }
+  }
+
+  /* ===== ③ 表格区（超宽 X 轴滚动由 vxe-table scroll-x 负责）===== */
+  .table-wrap {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-md @space-lg;
+    min-width: 0;
+
+    .table-empty {
+      padding: 40px 0;
+      text-align: center;
+    }
+  }
+
+  /* ===== ④ 分页区 ===== */
+  .pager-bar {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-sm @space-xl;
+    text-align: right;
+  }
+
+  /* ===== 区块标题 ===== */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: @space-sm;
+    font-size: @font-size-h3;
+    font-weight: @font-weight-semibold;
+    color: @text-color;
+    margin-bottom: @space-md;
+
+    .section-bar {
+      width: 3px;
+      height: 14px;
+      background: @brand-primary;
+      border-radius: 2px;
+    }
+  }
+
+  /* ===== 首页 ===== */
+  .home-hero {
+    background: @brand-gradient;
+    border-radius: @card-radius;
+    padding: 40px;
+    color: #fff;
+    margin-bottom: @space-lg;
+
+    .hero-title {
+      font-size: @font-size-h1;
+      font-weight: @font-weight-semibold;
+      margin: 0 0 8px;
+      letter-spacing: @letter-spacing-h1;
+    }
+
+    .hero-sub {
+      color: rgba(255, 255, 255, 0.6);
+      margin: 0 0 24px;
+    }
+
+    .hero-search {
+      max-width: 620px;
+    }
+  }
+
+  .stat-cards {
+    display: flex;
+    gap: @space-lg;
+    flex-wrap: wrap;
+    margin-bottom: @space-lg;
+
+    .stat-card {
+      flex: 1 1 180px;
+      background: @bg-color;
+      border-radius: @card-radius;
+      box-shadow: @shadow-sm;
+      padding: @space-lg @space-xl;
+      text-align: center;
+
+      .stat-value {
+        font-size: @font-size-h1;
+        font-weight: @font-weight-semibold;
+        color: @brand-primary;
+        font-family: @font-family-data;
+      }
+
+      .stat-label {
+        color: @text-color-muted;
+        font-size: @font-size-body;
+        margin-top: 4px;
+      }
+    }
+  }
+
+  .category-cards {
+    display: flex;
+    gap: @space-lg;
+    flex-wrap: wrap;
+
+    .category-card {
+      flex: 1 1 240px;
+      background: @bg-color;
+      border-radius: @card-radius;
+      box-shadow: @shadow-sm;
+      padding: @space-xl;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all @animation-duration @animation-ease;
+      text-align: center;
+
+      &:hover {
+        border-color: @brand-primary;
+        box-shadow: @shadow-2;
+        transform: translateY(-2px);
+      }
+
+      .category-icon {
+        font-size: 28px;
+        color: @brand-primary;
+      }
+
+      .category-name {
+        font-size: @font-size-h3;
+        font-weight: @font-weight-medium;
+        color: @text-color;
+        margin-top: 10px;
+      }
+
+      .category-desc {
+        color: @text-color-muted;
+        font-size: @font-size-sm;
+        margin-top: 4px;
+        min-height: 18px;
+      }
+    }
+  }
+
+  /* ===== 详情页 ===== */
+  .detail-header {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-xl;
+    margin-bottom: @space-lg;
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: @space-md;
+      flex-wrap: wrap;
+    }
+
+    .detail-title {
+      font-size: @font-size-h1;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+      margin: 0;
+    }
+
+    .detail-code {
+      color: @text-color-muted;
+      font-family: @font-family-data;
+    }
+
+    .detail-actions {
+      margin-top: @space-md;
+      display: flex;
+      gap: @space-sm;
+      flex-wrap: wrap;
+    }
+  }
+
+  .detail-section {
+    background: @bg-color;
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    padding: @space-xl;
+    margin-bottom: @space-lg;
+  }
+
+  /* ===== 附件槽位 ===== */
+  .attachment-slot {
+    .attachment-hint {
+      color: @text-color-muted;
+      font-size: @font-size-sm;
+      margin-bottom: @space-sm;
+    }
+
+    .attachment-list {
+      margin-top: @space-sm;
+    }
+
+    .attachment-item {
+      display: flex;
+      align-items: center;
+      gap: @space-sm;
+      padding: 4px 0;
+      font-size: @font-size-body;
+
+      .attachment-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: @text-color;
+      }
+
+      .attachment-meta {
+        color: @text-color-muted;
+        font-size: @font-size-sm;
+        font-family: @font-family-data;
+      }
+    }
+  }
+
+  .attachment-group {
+    margin-bottom: @space-lg;
+
+    .attachment-group-title {
+      font-weight: @font-weight-medium;
+      color: @text-color;
+      margin-bottom: @space-sm;
+      display: flex;
+      align-items: center;
+      gap: @space-sm;
+    }
+  }
+
+  /* ===== 抽屉底部操作条 ===== */
+  .drawer-footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 20px;
+    background: @bg-color;
+    border-top: 1px solid @border-color;
+    text-align: right;
+    z-index: 2;
+  }
+
+  .drawer-body {
+    padding-bottom: 64px;
+  }
+
+  /* ===== 其它 ===== */
+  .text-muted { color: @text-color-muted; }
+  .text-mono { font-family: @font-family-data; }
+  .mt-sm { margin-top: @space-sm; }
+  .mt-md { margin-top: @space-md; }
+  .mt-lg { margin-top: @space-lg; }
+  .mb-sm { margin-bottom: @space-sm; }
+  .mb-md { margin-bottom: @space-md; }
+  .mb-lg { margin-bottom: @space-lg; }
+}

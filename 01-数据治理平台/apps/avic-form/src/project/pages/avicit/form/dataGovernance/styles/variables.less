@@ -1,0 +1,163 @@
+// ============================================================
+// 航枢（HangShu）品牌设计令牌（Design Tokens）
+// 品牌色：天际蓝，航空工业（AVIC）深蓝+银灰工业风
+// 对标风格：华为 DataArts Studio
+// ============================================================
+
+// ============================================================
+// 字体体系（精密仪表风 — 系统字体栈，内网可用）
+// ============================================================
+// 主字体栈：中文优先 PingFang SC / 微软雅黑，英文用 Inter（Win10+内置）降级 Helvetica
+@font-family-base: "PingFang SC", "Microsoft YaHei", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+// 数据字体：等宽数字 + 与中文协调的等宽字体
+@font-family-data: "PingFang SC", "Microsoft YaHei", "SF Mono", "Menlo", "Consolas", monospace;
+
+// 字号层级（精密仪表风 6 级体系）
+@font-size-h0: 32px;    // 品牌名/大标题
+@font-size-h1: 22px;    // 页面主标题
+@font-size-h2: 16px;    // 卡片标题/模块名
+@font-size-h3: 14px;    // 子标题
+@font-size-body: 13px;  // 正文/菜单项
+@font-size-sm: 11px;    // 辅助说明/分组标签
+
+// 字重
+@font-weight-bold: 700;
+@font-weight-semibold: 600;
+@font-weight-medium: 500;
+@font-weight-regular: 400;
+
+// 字间距（航空仪表精密感）
+@letter-spacing-h0: 6px;    // 品牌名
+@letter-spacing-h1: 1px;    // 页面标题
+@letter-spacing-h2: 0.5px;  // 卡片标题
+@letter-spacing-caption: 1.5px; // 分组标签（大写感）
+@letter-spacing-body: 0.1px; // 正文微调
+@letter-spacing-data: -0.5px; // 数据数字（更紧凑）
+
+// 行高
+@line-height-h0: 1.2;
+@line-height-h1: 1.3;
+@line-height-h2: 1.4;
+@line-height-body: 1.6;
+
+// 品牌主色 - 天际蓝（航空工业科技感）
+@brand-primary: #2563EB;        // 品牌主色
+@brand-primary-hover: #3B82F6;  // hover 态
+@brand-primary-active: #1D4ED8; // active 态
+@brand-primary-light: #EFF6FF;  // 浅背景
+@brand-primary-bg: #F5F9FF;     // 页面级浅蓝背景
+
+// 兼容旧变量名（保持 Ant Design 组件默认风格的同时统一品牌色）
+@primary-color: @brand-primary;
+@primary-blue: @brand-primary;
+@primary-1: #eff6ff;
+@primary-2: #dbeafe;
+@primary-3: #bfdbfe;
+@primary-4: #93c5fd;
+@primary-5: #60a5fa;
+@primary-6: @brand-primary;
+@primary-7: #1d4ed8;
+
+// 辅助色
+@success-color: #059669;    // 军绿（航空工业感）
+@warning-color: #F59E0B;    // 琥珀
+@error-color: #EF4444;      // 暖红
+@info-color: @brand-primary;
+
+// 强调色
+@accent-purple: #8B5CF6;
+@accent-purple-light: #F5F0FF;
+@accent-cyan: #06B6D4;
+@accent-cyan-light: #ECFEFF;
+
+// Ant Design 兼容色板
+@geekblue-6: #2F54EB;
+
+// 文本色（银灰系，对比度优化）
+@text-color: #1E293B;           // Slate-800
+@text-color-secondary: #475569;  // Slate-600
+@text-color-muted: #64748B;     // Slate-500
+@text-color-disabled: #94A3B8;  // Slate-400
+
+// 背景色（银灰系）
+@bg-color: #FFFFFF;
+@bg-color-secondary: #F1F5F9;   // Slate-100
+@bg-color-light: #F8FAFC;       // Slate-50
+@bg-color-page: #F1F5F9;
+@bg-color-table-header: #F8FAFC; // Slate-50
+
+// 侧边栏品牌色（航枢深空蓝）
+@sidebar-bg: #0B1D3A;                        // 纯色深空蓝背景
+@sidebar-active: rgba(37, 99, 235, 0.25);    // 天际蓝半透明选中态
+@sidebar-hover: rgba(255, 255, 255, 0.06);    // 悬停态
+@sidebar-text: rgba(255, 255, 255, 0.65);     // 普通文字
+@sidebar-text-active: #FFFFFF;                // 选中文字
+@sidebar-group-title: rgba(255, 255, 255, 0.35); // 分组标题
+@sidebar-indicator: #2563EB;                  // 左侧指示条
+@sidebar-toggle-color: rgba(255, 255, 255, 0.40); // 折叠按钮
+
+// 兼容旧变量名
+@sidebar-bg-start: @sidebar-bg;
+@sidebar-bg-end: @sidebar-bg;
+
+// 边框色
+@border-color: #E2E8F0;
+@border-color-split: #F1F5F9;
+
+// 布局
+@header-height: 56px;
+@sidebar-width: 220px;
+@sidebar-collapsed-width: 64px;
+@content-padding: 20px;
+@card-radius: 10px;
+
+// 统一间距阶梯 (4/8/12/16/20/24/32/40/48/64)
+@space-xs: 4px;
+@space-sm: 8px;
+@space-md: 12px;
+@space-lg: 16px;
+@space-xl: 20px;
+@space-2xl: 24px;
+@space-3xl: 32px;
+@space-4xl: 40px;
+@space-5xl: 48px;
+@space-6xl: 64px;
+
+// 阴影（4 级层次）
+@shadow-none: none;
+@shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+@shadow-1: 0 2px 8px rgba(0, 0, 0, 0.06);
+@shadow-2: 0 4px 16px rgba(0, 0, 0, 0.10);
+@shadow-3: 0 8px 32px rgba(0, 0, 0, 0.12);
+@shadow-4: 0 16px 48px rgba(0, 0, 0, 0.16);
+
+// 动画
+@animation-duration: 0.25s;
+@animation-duration-slow: 0.35s;
+@animation-ease: cubic-bezier(0.4, 0, 0.2, 1);
+@animation-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+// 状态视觉辅助
+@status-tag-font-size: 12px;
+@status-badge-height: 16px;
+@status-icon-margin: 2px;
+
+// ============================================================
+// 图表调色板（ECharts 统一色系，品牌天际蓝为基）
+// ============================================================
+@chart-primary: @brand-primary;                   // 主色 #2563EB（折线/雷达/饼图主色）
+@chart-primary-light: rgba(37, 99, 235, 0.3);    // 面积图半透明填充
+@chart-primary-fade: rgba(37, 99, 235, 0.05);    // 面积图极浅渐变终点
+@chart-primary-mid: rgba(37, 99, 235, 0.15);     // 面积图中等透明度
+@chart-success: @success-color;                   // 健康/合规/通过 #059669
+@chart-warning: @warning-color;                   // 警告/中等 #F59E0B
+@chart-danger: @error-color;                      // 高危/严重 #EF4444
+@chart-purple: @accent-purple;                    // 审计/特殊 #8B5CF6
+@chart-cyan: @accent-cyan;                        // 数据治理/信息 #06B6D4
+@chart-text: @text-color;                         // 图表标题/标签色
+@chart-text-secondary: @text-color-secondary;      // 图表副标题色
+@chart-text-muted: @text-color-muted;              // 图表辅助文字色
+
+// 品牌渐变预设（航枢天际蓝渐变）
+@brand-gradient: linear-gradient(135deg, #1E3A5F 0%, #0B1D3A 100%);
+@brand-gradient-subtle: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(11, 29, 58, 0.06) 100%);

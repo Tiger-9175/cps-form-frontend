@@ -1,0 +1,492 @@
+@import './variables.less';
+
+// ============================================================================
+// ★ 改造点 9：样式 scope 化 —— 全部样式限定在平台根类 .rs-scope 之下，
+//   避免与 avic 全局（@import avic-default.less 注入）同名类/色板互相污染。
+//   壳根节点 class="result-share-index rs-scope"。无裸 html/body/#app/:root 顶层选择器。
+// ============================================================================
+.rs-scope {
+  // ============================================================
+  // 单壳布局（侧边栏 + 顶栏 + 内容区 + 嵌入模式）
+  // 类名与 ResultIndex.vue 模板一一对应
+  // ============================================================
+
+  &.result-share-index {
+    width: 100%;
+    height: 100%;
+    min-height: 600px;
+  }
+
+  /* ===== 平台入口页 ===== */
+  .platform-entry {
+    width: 100%;
+    min-height: 100vh;
+    background: @brand-gradient;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    box-sizing: border-box;
+
+    .entry-container {
+      max-width: 1080px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .entry-header {
+      margin-bottom: 40px;
+    }
+
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .brand-name {
+      display: block;
+      font-size: @font-size-h0;
+      color: #fff;
+      letter-spacing: @letter-spacing-h0;
+      font-weight: @font-weight-semibold;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: @font-size-sm;
+      color: rgba(255, 255, 255, 0.5);
+      letter-spacing: @letter-spacing-caption;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .main-title {
+      font-size: @font-size-h1;
+      color: #fff;
+      margin: 0 0 6px;
+      font-weight: @font-weight-medium;
+      letter-spacing: @letter-spacing-h1;
+    }
+
+    .sub-title {
+      color: rgba(255, 255, 255, 0.45);
+      font-size: @font-size-body;
+      margin: 0;
+    }
+
+    .platform-cards {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .platform-card {
+      flex: 1 1 360px;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: @card-radius;
+      padding: 32px 28px;
+      text-align: left;
+      cursor: pointer;
+      transition: all @animation-duration @animation-ease;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(96, 165, 250, 0.5);
+        transform: translateY(-3px);
+        box-shadow: @shadow-3;
+      }
+    }
+
+    .card-icon {
+      font-size: 34px;
+      color: #60a5fa;
+    }
+
+    .card-title {
+      color: #fff;
+      font-size: @font-size-h2;
+      margin: 14px 0 6px;
+      font-weight: @font-weight-semibold;
+    }
+
+    .card-subtitle {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: @font-size-body;
+      margin: 0 0 20px;
+    }
+
+    .card-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-bottom: 24px;
+    }
+
+    .feature-item {
+      color: rgba(255, 255, 255, 0.75);
+      font-size: @font-size-body;
+
+      .feature-icon {
+        margin-right: 6px;
+        color: #60a5fa;
+      }
+    }
+
+    .enter-btn {
+      width: 100%;
+    }
+  }
+
+  /* ===== 平台主框架 ===== */
+  .platform-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    background: @bg-color-page;
+  }
+
+  .platform-sidebar {
+    width: @sidebar-width;
+    flex: 0 0 @sidebar-width;
+    background: @sidebar-bg;
+    display: flex;
+    flex-direction: column;
+    transition: width @animation-duration @animation-ease;
+    overflow: hidden;
+
+    &.collapsed {
+      width: @sidebar-collapsed-width;
+      flex-basis: @sidebar-collapsed-width;
+    }
+  }
+
+  .platform-logo {
+    height: @header-height;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+    .logo-text {
+      color: #fff;
+      font-size: @font-size-h2;
+      letter-spacing: @letter-spacing-h2;
+      font-weight: @font-weight-semibold;
+    }
+  }
+
+  .platform-menu {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+  }
+
+  .menu-group {
+    margin-bottom: 10px;
+  }
+
+  .menu-group-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 18px 6px;
+    color: @sidebar-group-title;
+    font-size: @font-size-sm;
+    letter-spacing: @letter-spacing-caption;
+
+    .group-icon {
+      display: inline-flex;
+    }
+  }
+
+  .menu-group-separator {
+    text-align: center;
+    color: @sidebar-group-title;
+    padding: 6px 0;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    color: @sidebar-text;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all @animation-duration @animation-ease;
+
+    &:hover {
+      background: @sidebar-hover;
+      color: @sidebar-text-active;
+    }
+
+    &.active {
+      background: @sidebar-active;
+      color: @sidebar-text-active;
+      border-left-color: @sidebar-indicator;
+    }
+
+    .menu-icon {
+      font-size: 15px;
+      width: 16px;
+      text-align: center;
+    }
+
+    .menu-text {
+      flex: 1;
+      font-size: @font-size-body;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .sidebar-toggle {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: @sidebar-toggle-color;
+    cursor: pointer;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+    .toggle-arrow {
+      transition: transform @animation-duration @animation-ease;
+      font-size: 11px;
+
+      &.collapsed {
+        transform: rotate(180deg);
+      }
+    }
+  }
+
+  .platform-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: @bg-color-page;
+  }
+
+  /* ===== 管理端三层合并顶栏 ===== */
+  .merged-header {
+    background: @bg-color;
+    border-bottom: 1px solid @border-color;
+  }
+
+  .merged-row-crumb {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    border-bottom: 1px solid @border-color-split;
+    font-size: @font-size-body;
+  }
+
+  .merged-crumb-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: @text-color-secondary;
+
+    .crumb-home {
+      cursor: pointer;
+      color: @text-color-muted;
+
+      &:hover { color: @brand-primary; }
+    }
+
+    .crumb-sep { color: @text-color-disabled; }
+
+    .crumb-current { color: @text-color; font-weight: @font-weight-medium; }
+  }
+
+  .merged-crumb-right {
+    color: @text-color-muted;
+    font-size: @font-size-sm;
+  }
+
+  .merged-row-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-bottom: 1px solid @border-color-split;
+  }
+
+  .merged-tabs-scroll {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .merged-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid @border-color;
+    border-radius: 4px;
+    background: @bg-color-light;
+    color: @text-color-secondary;
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: @font-size-body;
+
+    &:hover { border-color: @brand-primary-hover; color: @brand-primary; }
+
+    &.active {
+      background: @brand-primary-light;
+      border-color: @brand-primary;
+      color: @brand-primary;
+    }
+
+    .merged-tab-close {
+      color: @text-color-disabled;
+      padding: 0 2px;
+
+      &:hover { color: @error-color; }
+    }
+  }
+
+  .merged-tab-actions {
+    display: flex;
+    gap: 4px;
+    flex: 0 0 auto;
+
+    .merged-tab-action {
+      width: 22px;
+      height: 22px;
+      line-height: 20px;
+      text-align: center;
+      border: 1px solid @border-color;
+      border-radius: 4px;
+      cursor: pointer;
+      color: @text-color-secondary;
+      user-select: none;
+
+      &:hover { color: @brand-primary; border-color: @brand-primary-hover; }
+
+      &.disabled { color: @text-color-disabled; cursor: not-allowed; }
+    }
+  }
+
+  .merged-row-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+  }
+
+  .merged-info-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .merged-info-bar {
+      width: 3px;
+      height: 16px;
+      background: @brand-primary;
+      border-radius: 2px;
+    }
+
+    .merged-info-title {
+      font-size: @font-size-h2;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+    }
+  }
+
+  .merged-info-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .merged-header-empty {
+    padding: 14px 20px;
+    background: @bg-color;
+    border-bottom: 1px solid @border-color;
+    color: @text-color-muted;
+    font-size: @font-size-body;
+  }
+
+  .platform-content {
+    flex: 1;
+    min-height: 0;
+    padding: @content-padding;
+    overflow: auto;
+    box-sizing: border-box;
+
+    &.content-no-header {
+      padding-top: @content-padding;
+    }
+  }
+
+  /* ===== 业务端顶栏 ===== */
+  .platform-header {
+    height: @header-height;
+    flex: 0 0 @header-height;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background: @bg-color;
+    border-bottom: 1px solid @border-color;
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .page-title {
+      font-size: @font-size-h2;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+  }
+
+  /* ============================================================
+     ★ 嵌入模式（embed=1 或被 iframe 嵌套）
+     壳恒置 embedMode=true（改造点6），由 avic 框架承载导航
+     ============================================================ */
+  .admin-platform.embed-mode {
+    .platform-sidebar { display: none; }
+
+    .merged-row-crumb,
+    .merged-row-tabs { display: none; }
+  }
+
+  .business-platform.embed-mode {
+    .platform-sidebar { display: none; }
+
+    .platform-header {
+      .header-right { display: none; }
+    }
+  }
+
+  .admin-platform.embed-mode,
+  .business-platform.embed-mode {
+    .platform-content { padding: 12px; }
+  }
+}

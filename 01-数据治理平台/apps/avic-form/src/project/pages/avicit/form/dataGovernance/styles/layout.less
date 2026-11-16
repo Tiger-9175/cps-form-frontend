@@ -1,0 +1,166 @@
+@import './variables.less';
+
+/* ============================================================ */
+/* 迁移 scope 包裹：平台全局样式统一收敛到 .dg-scope 之下，    */
+/* 顶层根选择器已改写为自引用，避免污染 avic 全局样式。   */
+/* ============================================================ */
+.dg-scope {
+  // ============================================================
+  // 布局专用样式
+  // ============================================================
+
+  .app-layout {
+    min-height: 100vh;
+  }
+
+  // 确保主内容区域滚动正常
+  .app-layout-content {
+    overflow-y: auto;
+    background: @bg-color-page;
+  }
+
+  // ============================================================
+  // 品牌化侧边栏（全局级，配合 DbMonitorIndex.vue scoped）
+  // ============================================================
+
+  // 侧边栏渐变背景（通过 #app 下 .ant-layout-sider 选择）
+  .ant-layout-sider {
+    background: linear-gradient(175deg, @sidebar-bg-start 0%, darken(@sidebar-bg-start, 4%) 40%, @sidebar-bg-end 100%) !important;
+
+    // 品牌 Logo 区域底部装饰线
+    .ant-layout-sider-children {
+      display: flex;
+      flex-direction: column;
+    }
+
+    // Logo 区域
+    .ant-pro-sider-logo,
+    .ant-layout-sider-trigger {
+      background: transparent !important;
+    }
+
+    // 折叠触发器
+    .ant-layout-sider-trigger {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: @sidebar-text;
+    }
+  }
+
+  // ============================================================
+  // 导航菜单活跃态：左侧品牌色指示条
+  // ============================================================
+
+  .ant-menu-dark {
+    &.ant-menu-inline {
+      background: transparent;
+
+      .ant-menu-item {
+        margin: 2px 8px;
+        border-radius: 6px;
+        width: auto;
+        transition: all @animation-duration @animation-ease;
+
+        &:hover {
+          background: @sidebar-hover;
+        }
+
+        // 活跃项：左侧品牌色条 + 半透明品牌背景
+        &.ant-menu-item-selected {
+          background: @sidebar-active;
+          color: @sidebar-text-active;
+          position: relative;
+
+          &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 20px;
+            border-radius: 0 3px 3px 0;
+            background: @brand-primary;
+          }
+
+          // 去除 Ant Design 默认的右侧选中条
+          &::after {
+            display: none !important;
+          }
+        }
+      }
+
+      // 子菜单标题
+      .ant-menu-submenu-title {
+        margin: 2px 8px;
+        border-radius: 6px;
+        width: auto;
+
+        &:hover {
+          background: @sidebar-hover;
+        }
+
+        // 展开的子菜单标题
+        .ant-menu-submenu-open > & {
+          color: @sidebar-text-active;
+        }
+      }
+
+      // 子菜单内容区域
+      .ant-menu-sub {
+        background: rgba(0, 0, 0, 0.15) !important;
+        margin: 0 8px;
+        border-radius: 6px;
+      }
+    }
+  }
+
+  // ============================================================
+  // 内容区域卡片微调
+  // ============================================================
+
+  .ant-card {
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+    border-color: @border-color;
+
+    &:hover {
+      box-shadow: @shadow-1;
+    }
+  }
+
+  // ============================================================
+  // 页头（面包屑下方）
+  // ============================================================
+
+  .page-header {
+    margin-bottom: @space-lg;
+  }
+
+  .page-header-title {
+    font-size: @font-size-h1;
+    font-weight: @font-weight-semibold;
+    color: @text-color;
+    letter-spacing: @letter-spacing-h1;
+    line-height: @line-height-h1;
+  }
+
+  .page-header-subtitle {
+    font-size: @font-size-body;
+    color: @text-color-secondary;
+    margin-top: @space-xs;
+  }
+
+  // ============================================================
+  // 响应式
+  // ============================================================
+
+  @media (max-width: 768px) {
+    .app-sidebar {
+      display: none;
+    }
+    .app-layout-content {
+      padding: @space-sm;
+    }
+  }
+
+}

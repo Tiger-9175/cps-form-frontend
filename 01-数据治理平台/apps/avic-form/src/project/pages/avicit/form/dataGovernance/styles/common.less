@@ -1,0 +1,790 @@
+@import './variables.less';
+
+@keyframes card-spring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ============================================================ */
+/* 迁移 scope 包裹：平台全局样式统一收敛到 .dg-scope 之下，    */
+/* 顶层根选择器已改写为自引用，避免污染 avic 全局样式。   */
+/* ============================================================ */
+.dg-scope {
+  // ============================================================
+  // 全局基础样式（对齐航枢设计令牌）
+  // ============================================================
+  & {
+    font-family: @font-family-base;
+    font-size: @font-size-body;
+    color: @text-color-secondary;
+    line-height: @line-height-body;
+    letter-spacing: @letter-spacing-body;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  & {
+    margin: 0;
+    padding: 0;
+    background: @bg-color-page;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: @text-color;
+    font-weight: @font-weight-semibold;
+    margin: 0;
+  }
+
+  // ============================================================
+  // OracleTrac 通用样式类
+  // ============================================================
+
+  // ---- 特效 ----
+  .glass-effect {
+    background: rgba(255, 255, 255, 0.90);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid @border-color;
+    border-radius: @card-radius;
+    -webkit-box-shadow: @shadow-1;
+    box-shadow: @shadow-1;
+  }
+
+  // ---- 面板 ----
+  .panel-header {
+    display: flex;
+    align-items: center;
+    padding: @space-md @space-lg;
+    border-bottom: 1px solid @border-color;
+    font-weight: @font-weight-semibold;
+    font-size: @font-size-h2;
+    color: @text-color;
+    letter-spacing: @letter-spacing-h2;
+    line-height: @line-height-h2;
+
+    .panel-icon {
+      margin-right: @space-sm;
+      font-size: 18px;
+      color: @brand-primary;
+    }
+  }
+
+  // ---- 统计卡片（增强版：渐变装饰条 + 微妙渐变背景） ----
+  .stat-card {
+    position: relative;
+    background: @bg-color;
+    border: 1px solid @border-color;
+    border-radius: @card-radius;
+    padding: @space-xl;
+    text-align: center;
+    transition: all @animation-duration @animation-ease;
+    overflow: hidden;
+
+    // 顶部渐变装饰条
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: @brand-gradient;
+      opacity: 0;
+      transition: opacity @animation-duration @animation-ease;
+    }
+
+    &:hover {
+      box-shadow: @shadow-2;
+      transform: translateY(-2px);
+      border-color: @brand-primary-light;
+
+      &::before {
+        opacity: 1;
+      }
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: @font-weight-bold;
+      color: @text-color;
+      line-height: @line-height-h0;
+      letter-spacing: @letter-spacing-data;
+      font-family: @font-family-data;
+    }
+
+    .stat-label {
+      font-size: @font-size-sm;
+      color: @text-color-secondary;
+      margin-top: @space-xs;
+      font-weight: @font-weight-medium;
+    }
+  }
+
+  // ---- 表格操作按钮 ----
+  .table-actions {
+    .ant-btn {
+      margin-right: @space-sm;
+
+      &:last-child {
+        margin-right: 0;
+      }
+    }
+  }
+
+  // ---- 空状态居中 ----
+  .empty-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: @space-5xl 0;
+  }
+
+  // ---- 加载遮罩 ----
+  .loading-mask {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.6);
+      z-index: 10;
+    }
+  }
+
+  // ============================================================
+  // 日期选择器弹窗全局修复
+  // ant-design-vue 1.7.8 的 a-range-picker/a-date-picker 弹窗默认挂载到 body，
+  // 但被 .platform-content 的 overflow:auto 裁剪或 z-index 压制。
+  // 此样式确保弹窗始终在最上层。
+  // ============================================================
+  .ant-calendar-picker-container {
+    z-index: 2000 !important;
+  }
+  .ant-calendar {
+    position: absolute !important;
+    z-index: 2000 !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 9px 28px 8px rgba(0, 0, 0, 0.05);
+  }
+
+  // ============================================================
+  // 统一间距系统（4/8/12/16/20/24/32/40/48/64）
+  // ============================================================
+
+  // Flex gap 工具类
+  .flex-gap-4  { display: flex; flex-wrap: wrap; gap: @space-xs; }
+  .flex-gap-8  { display: flex; flex-wrap: wrap; gap: @space-sm; }
+  .flex-gap-12 { display: flex; flex-wrap: wrap; gap: @space-md; }
+  .flex-gap-16 { display: flex; flex-wrap: wrap; gap: @space-lg; }
+  .flex-gap-20 { display: flex; flex-wrap: wrap; gap: @space-xl; }
+  .flex-gap-24 { display: flex; flex-wrap: wrap; gap: @space-2xl; }
+  .flex-gap-32 { display: flex; flex-wrap: wrap; gap: @space-3xl; }
+
+  // Grid gap 工具类
+  .grid-gap-8  { display: grid; gap: @space-sm; }
+  .grid-gap-12 { display: grid; gap: @space-md; }
+  .grid-gap-16 { display: grid; gap: @space-lg; }
+  .grid-gap-20 { display: grid; gap: @space-xl; }
+  .grid-gap-24 { display: grid; gap: @space-2xl; }
+  .grid-gap-32 { display: grid; gap: @space-3xl; }
+
+  // 内边距快捷类
+  .p-8  { padding: @space-sm; }
+  .p-12 { padding: @space-md; }
+  .p-16 { padding: @space-lg; }
+  .p-20 { padding: @space-xl; }
+  .p-24 { padding: @space-2xl; }
+  .p-32 { padding: @space-3xl; }
+  .px-16 { padding-left: @space-lg; padding-right: @space-lg; }
+  .px-20 { padding-left: @space-xl; padding-right: @space-xl; }
+
+  // 外边距快捷类
+  .mb-8  { margin-bottom: @space-sm; }
+  .mb-12 { margin-bottom: @space-md; }
+  .mb-16 { margin-bottom: @space-lg; }
+  .mb-20 { margin-bottom: @space-xl; }
+  .mb-24 { margin-bottom: @space-2xl; }
+  .mt-8  { margin-top: @space-sm; }
+  .mt-16 { margin-top: @space-lg; }
+
+  // ============================================================
+  // 按钮增强：微妙渐变色（通过 ::v-deep 在组件中覆盖全局样式）
+  // Ant Design 组件样式穿透会在各页面 scoped 内使用
+  // ============================================================
+
+  // 全局 Ant Design 按钮色调微调（不干扰组件库默认行为，仅点缀品牌色）
+  & {
+    .ant-btn-primary {
+      background: @brand-primary;
+      border-color: @brand-primary;
+      box-shadow: 0 2px 6px rgba(67, 97, 238, 0.25);
+
+      &:hover, &:focus {
+        background: @brand-primary-hover;
+        border-color: @brand-primary-hover;
+        box-shadow: 0 4px 12px rgba(67, 97, 238, 0.35);
+      }
+
+      &:active {
+        background: @brand-primary-active;
+        border-color: @brand-primary-active;
+      }
+    }
+
+    .ant-btn-link {
+      color: @brand-primary;
+
+      &:hover { color: @brand-primary-hover; }
+      &:active { color: @brand-primary-active; }
+    }
+
+    .ant-btn-dangerous {
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.20);
+      &:hover { box-shadow: 0 4px 12px rgba(239, 68, 68, 0.30); }
+    }
+
+    // 链接色统一
+    a {
+      color: @brand-primary;
+      &:hover { color: @brand-primary-hover; }
+    }
+
+    // 选中/聚焦态品牌色
+    .ant-input:focus, .ant-input-focused,
+    .ant-select-focused .ant-select-selector,
+    .ant-input-affix-wrapper-focused {
+      border-color: @brand-primary;
+      box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.12);
+    }
+
+    .ant-select-item-option-selected {
+      background-color: @brand-primary-light;
+    }
+
+    .ant-tabs-ink-bar {
+      background-color: @brand-primary;
+    }
+
+    .ant-checkbox-checked .ant-checkbox-inner {
+      background-color: @brand-primary;
+      border-color: @brand-primary;
+    }
+
+    .ant-radio-checked .ant-radio-inner {
+      border-color: @brand-primary;
+      &::after { background-color: @brand-primary; }
+    }
+
+    .ant-switch-checked {
+      background-color: @brand-primary;
+    }
+
+    .ant-pagination-item-active {
+      border-color: @brand-primary;
+      a { color: @brand-primary; }
+    }
+
+    // tag 全色系品牌化
+    .ant-tag-blue {
+      background: @brand-primary-light;
+      border-color: lighten(@brand-primary, 25%);
+      color: @brand-primary;
+    }
+    .ant-tag-green {
+      background: rgba(5, 150, 105, 0.08);
+      border-color: lighten(@success-color, 30%);
+      color: @success-color;
+    }
+    .ant-tag-red {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: lighten(@error-color, 25%);
+      color: @error-color;
+    }
+    .ant-tag-orange {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: lighten(@warning-color, 25%);
+      color: @warning-color;
+    }
+    .ant-tag-purple {
+      background: rgba(139, 92, 246, 0.08);
+      border-color: lighten(@accent-purple, 20%);
+      color: @accent-purple;
+    }
+    .ant-tag-cyan {
+      background: rgba(6, 182, 212, 0.08);
+      border-color: lighten(@accent-cyan, 30%);
+      color: @accent-cyan;
+    }
+
+    .ant-slider-track {
+      background-color: @brand-primary;
+    }
+    .ant-slider-handle {
+      border-color: @brand-primary;
+    }
+
+    // ============================================================
+    // 全局表格样式（品牌银灰系表头）
+    // ============================================================
+    .ant-table-thead > tr > th {
+      background: @bg-color-light !important;
+      color: @text-color-secondary !important;
+      font-weight: @font-weight-semibold !important;
+      font-size: @font-size-body !important;
+      border-bottom: 2px solid @border-color !important;
+    }
+
+    .ant-table-tbody > tr:hover > td {
+      background: @brand-primary-light !important;
+    }
+
+    // ============================================================
+    // 全局弹窗/抽屉样式统一
+    // 设计基准：PageGuideDrawer 的视觉风格（蓝色左色条 + 标题 + 圆角 + 阴影）
+    // 所有 a-modal / a-drawer 自动继承统一样式，无需各页面单独写样式
+    // ============================================================
+
+    // ---- Drawer 抽屉（抽屉默认挂载在 #app 内，可被 #app 选择器覆盖） ----
+    .ant-drawer-content {
+      border-radius: 0;
+      box-shadow: @shadow-2;
+    }
+
+    .ant-drawer-header {
+      border-bottom: 1px solid @border-color;
+      padding: @space-lg @space-xl;
+      background: @bg-color-light;
+
+      .ant-drawer-title {
+        font-size: @font-size-h2;
+        font-weight: @font-weight-semibold;
+        color: @text-color;
+        letter-spacing: @letter-spacing-h2;
+      }
+    }
+
+    .ant-drawer-body {
+      padding: @space-lg @space-xl;
+      color: @text-color-secondary;
+      font-size: @font-size-body;
+    }
+  }
+
+  // ============================================================
+  // Modal 弹窗全局样式
+  // 注意：antd 1.x 的 a-modal 默认挂载到 body，不在 #app 内，
+  // 因此 modal 样式必须放在 #app 外层，使用全局选择器才能生效
+  // ============================================================
+  .ant-modal-content {
+    border-radius: @card-radius;
+    overflow: hidden;
+    box-shadow: @shadow-2;
+  }
+
+  .ant-modal-header {
+    border-radius: 0;
+    border-bottom: 1px solid @border-color;
+    padding: @space-lg @space-xl;
+    background: @bg-color-light;
+
+    .ant-modal-title {
+      font-size: @font-size-h2;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+      letter-spacing: @letter-spacing-h2;
+    }
+  }
+
+  .ant-modal-body {
+    padding: @space-lg @space-xl;
+    color: @text-color-secondary;
+    font-size: @font-size-body;
+  }
+
+  .ant-modal-footer {
+    border-top: 1px solid @border-color;
+    padding: @space-md @space-xl;
+    background: @bg-color-light;
+  }
+
+  & {
+
+    // ============================================================
+    // 全局 Tabs 卡片风格
+    // ============================================================
+    .ant-tabs.ant-tabs-card {
+      .ant-tabs-nav {
+        margin-bottom: 0;
+
+        .ant-tabs-tab {
+          border-radius: @card-radius @card-radius 0 0;
+          border-color: @border-color;
+          background: @bg-color-secondary;
+          font-size: @font-size-body;
+          font-weight: @font-weight-medium;
+
+          &.ant-tabs-tab-active {
+            background: @bg-color;
+            font-weight: @font-weight-semibold;
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // vxe-table 全局样式（品牌银灰系表头）
+    // ============================================================
+    .vxe-table--render-default {
+      .vxe-table--header-wrapper .vxe-table--header {
+        .vxe-header--column {
+          background: @bg-color-light !important;
+          color: @text-color-secondary !important;
+          font-weight: @font-weight-semibold !important;
+          border-bottom: 2px solid @border-color !important;
+        }
+      }
+
+      .vxe-body--row:hover {
+        background: @brand-primary-light !important;
+      }
+    }
+
+    // ============================================================
+    // Message/Notification 品牌化
+    // ============================================================
+    .ant-message-notice-content {
+      border-radius: @card-radius;
+      box-shadow: @shadow-2;
+    }
+
+    .ant-message-success .anticon {
+      color: @success-color;
+    }
+    .ant-message-error .anticon {
+      color: @error-color;
+    }
+    .ant-message-warning .anticon {
+      color: @warning-color;
+    }
+    .ant-message-info .anticon {
+      color: @brand-primary;
+    }
+
+    .ant-notification-notice {
+      border-radius: @card-radius;
+      box-shadow: @shadow-2;
+    }
+
+    // ============================================================
+    // Steps 步骤条品牌色
+    // ============================================================
+    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-icon {
+      background: @brand-primary;
+      border-color: @brand-primary;
+    }
+    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+      color: @text-color;
+      font-weight: @font-weight-semibold;
+    }
+    .ant-steps-item-finish .ant-steps-item-icon {
+      border-color: @brand-primary;
+      .ant-steps-icon { color: @brand-primary; }
+    }
+    .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title::after {
+      background-color: @brand-primary;
+    }
+    .ant-steps-item-finish .ant-steps-item-tail::after {
+      background-color: @brand-primary;
+    }
+
+    // ============================================================
+    // Pagination 分页器品牌化补充
+    // ============================================================
+    .ant-pagination-item:hover {
+      border-color: @brand-primary;
+      a { color: @brand-primary; }
+    }
+    .ant-pagination-prev:hover .ant-pagination-item-link,
+    .ant-pagination-next:hover .ant-pagination-item-link {
+      border-color: @brand-primary;
+      color: @brand-primary;
+    }
+
+    // ============================================================
+    // Empty 空状态全局样式
+    // ============================================================
+    .ant-empty {
+      padding: @space-4xl 0;
+
+      .ant-empty-description {
+        color: @text-color-muted;
+        font-size: @font-size-body;
+      }
+    }
+  }
+
+  // ============================================================
+  // 全局工具类：Ant Card 统计卡片（a-card + a-statistic 模式）
+  // 为平台上各模块顶部统计报表提供统一的渐变装饰条、hover 上浮、颜色修饰
+  // 与设计文档 §23.3、§4.2、§8.2 对齐
+  // ============================================================
+  .ant-card.stat-card {
+    flex: 1;
+    min-width: 130px;
+    position: relative;
+    overflow: hidden;
+
+    .ant-card-body {
+      padding: @space-lg;
+      text-align: center;
+    }
+
+    // 统计数字加粗 + 等宽数字（设计文档 §4.2）
+    .ant-statistic-content-value {
+      font-weight: @font-weight-bold;
+      font-family: @font-family-data;
+    }
+    .ant-statistic-title {
+      font-size: @font-size-sm;
+      color: @text-color-secondary;
+    }
+
+    // 顶部 3px 品牌渐变装饰条（设计文档 §23.3）
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: @brand-gradient;
+      opacity: 0;
+      transition: opacity @animation-duration @animation-ease;
+      z-index: 1;
+    }
+
+    // Hover：渐变条显现 + 上浮 2px（设计文档 §8.2）
+    &:hover {
+      box-shadow: @shadow-2;
+      transform: translateY(-2px);
+
+      &::before {
+        opacity: 1;
+      }
+    }
+
+    // 颜色修饰类 — 每张卡片顶部装饰条使用对应语义色
+    &.stat-card--blue   { .ant-statistic-content-value { color: @brand-primary; }   &::before { background: linear-gradient(90deg, @brand-primary, lighten(@brand-primary, 10%)); } }
+    &.stat-card--green  { .ant-statistic-content-value { color: @success-color; }     &::before { background: linear-gradient(90deg, @success-color, lighten(@success-color, 8%)); } }
+    &.stat-card--orange { .ant-statistic-content-value { color: @warning-color; }     &::before { background: linear-gradient(90deg, @warning-color, lighten(@warning-color, 8%)); } }
+    &.stat-card--red    { .ant-statistic-content-value { color: @error-color; }       &::before { background: linear-gradient(90deg, @error-color, lighten(@error-color, 8%)); } }
+    &.stat-card--gray   { .ant-statistic-content-value { color: @text-color-muted; }  &::before { background: linear-gradient(90deg, @text-color-muted, lighten(@text-color-muted, 8%)); } }
+    &.stat-card--purple { .ant-statistic-content-value { color: #8B5CF6; }            &::before { background: linear-gradient(90deg, #8B5CF6, #A78BFA); } }
+    &.stat-card--cyan   { .ant-statistic-content-value { color: #06B6D4; }            &::before { background: linear-gradient(90deg, #06B6D4, #67E8F9); } }
+
+    // 弹性弹出动画（设计文档 §8.2）
+    animation: card-spring-in @animation-duration-slow @animation-ease-spring both;
+  }
+
+  // 卡片入场弹性动画（a-card.stat-card 动画引用）
+
+
+  // ============================================================
+  // 全局工具类：内容区卡片（白底+圆角+阴影）
+  // ============================================================
+  .content-card {
+    background: @bg-color;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    box-shadow: @shadow-sm;
+    padding: @space-lg;
+    transition: box-shadow @animation-duration @animation-ease;
+
+    &:hover {
+      box-shadow: @shadow-1;
+    }
+  }
+
+  // ============================================================
+  // 全局工具类：筛选条（浅灰底+小圆角）
+  // ============================================================
+  .filter-bar {
+    background: @bg-color-light;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    padding: @space-md @space-lg;
+    margin-bottom: @space-lg;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: @space-sm;
+  }
+
+  // ============================================================
+  // 全局工具类：子视图页面标题栏（标题+操作按钮）
+  // 替代之前各自为政的 .page-header，与 DbMonitorIndex 主标题配合
+  // ============================================================
+  .page-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0 16px 0;
+    margin-bottom: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: @text-color;
+    letter-spacing: @letter-spacing-h2;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .page-title .title-bar {
+    display: inline-block;
+    width: 4px;
+    height: 18px;
+    background: @brand-primary;
+    border-radius: 2px;
+  }
+
+  .page-title .title-icon {
+    color: @brand-primary;
+    font-size: 18px;
+  }
+
+  .page-section-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  // ============================================================
+  // 全局工具类：左色条区域标题
+  // ============================================================
+  .section-title {
+    font-size: @font-size-h2;
+    font-weight: @font-weight-semibold;
+    color: @text-color;
+    padding-left: @space-md;
+    margin: @space-lg 0 @space-md 0;
+    border-left: 3px solid @brand-primary;
+    line-height: @line-height-h2;
+    letter-spacing: @letter-spacing-h2;
+  }
+
+  // ============================================================
+  // 全局工具类：文本颜色（替代模板中的 style="color:#xxx" 内联样式）
+  // ============================================================
+  .text-muted   { color: @text-color-muted; }    // 替代 #999 / #8c8c8c / #888
+  .text-secondary { color: @text-color-secondary; } // 替代 #666 / #595959 / #555
+  .text-danger  { color: @error-color; }          // 替代 #ff4d4f / #cf1322
+  .text-brand   { color: @brand-primary; }        // 替代 #1890ff
+  .text-success { color: @success-color; }        // 替代 #52c41a
+  .text-warning { color: @warning-color; }        // 替代 #faad14 / #fa8c16
+  .text-purple  { color: @accent-purple; }        // 替代 #722ed1
+
+  // ---- 响应式 ----
+  @media (max-width: 768px) {
+    .stat-card {
+      padding: @space-md;
+
+      .stat-value {
+        font-size: 22px;
+      }
+    }
+  }
+
+  // ============================================================
+  // 数据流向地图样式
+  // ============================================================
+  .dataflow-view {
+    padding: @space-lg;
+    background: @bg-color-page;
+    min-height: 100vh;
+  }
+  .dataflow-header {
+    margin-bottom: @space-lg;
+  }
+  .dataflow-graph-container {
+    height: calc(100vh - 240px);
+    min-height: 400px;
+    background: @bg-color;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    box-shadow: @shadow-sm;
+    padding: @space-sm;
+  }
+
+  // ============================================================
+  // 血缘影响分析样式
+  // ============================================================
+  .lineage-view {
+    padding: @space-lg;
+    background: @bg-color-page;
+    min-height: 100vh;
+  }
+  .lineage-controls {
+    background: @bg-color;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    box-shadow: @shadow-sm;
+    padding: @space-md @space-lg;
+    margin-bottom: @space-lg;
+  }
+  .lineage-content {
+    display: flex;
+    gap: @space-lg;
+  }
+  .lineage-left-panel {
+    width: 300px;
+    background: @bg-color;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    box-shadow: @shadow-sm;
+    min-height: 400px;
+  }
+  .lineage-tree-panel {
+    padding: @space-sm @space-md;
+    min-height: 200px;
+    overflow-y: auto;
+  }
+  .lineage-right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: @space-lg;
+  }
+  .lineage-impact-section,
+  .lineage-path-section {
+    background: @bg-color;
+    border-radius: @card-radius;
+    border: 1px solid @border-color;
+    box-shadow: @shadow-sm;
+  }
+  .lineage-impact-table {
+    padding: @space-lg;
+  }
+  .lineage-path-list {
+    padding: @space-sm;
+  }
+
+
+}
