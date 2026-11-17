@@ -3,15 +3,6 @@
   功能：作为数据管理平台的总入口，提供平台入口页、数据管理平台和业务数据平台三种视图模式，通过动态组件切换不同功能页面
 -->
 <template>
-  <!--
-    统一弹层容器（2026-11-13）
-    App.vue 的全局 ConfigProvider 在微前端模式（window.__POWERED_BY_WUJIE__）下
-    把弹层挂到 node.parentNode，导致 popconfirm / tooltip 被表格、树、滚动容器的
-    overflow / z-index 裁剪 —— 表现为「本地正常、内网部署后被覆盖」。
-    这里为数据治理模块单独指定挂载到 document.body，行为与本地一致。
-    组件级 ConfigProvider 优先级高于全局，不影响平台其它模块。
-  -->
-  <a-config-provider :get-popup-container="dgPopupContainer">
   <div class="db-monitor-index dg-scope">
     <!-- 平台入口页 -->
     <div v-if="currentPlatform === 'entry'" class="platform-entry">
@@ -320,7 +311,6 @@
       </div>
     </div>
   </div>
-  </a-config-provider>
 </template>
 
 <script>
@@ -329,7 +319,6 @@
 import '../utils/vue2-compat'
 
 // 本地注册 SvgIcon / PageGuideDrawer / NativeDateRangePicker（替代原 main.js 的全局注册，改造点8）
-import { ConfigProvider } from 'ant-design-vue'
 import SvgIcon from '../components/SvgIcon.vue'
 import PageGuideDrawer from '../components/PageGuideDrawer.vue'
 import NativeDateRangePicker from '../components/NativeDateRangePicker.vue'
@@ -553,7 +542,7 @@ const COMPONENT_MAP = {
 
 export default {
   name: 'DbMonitorIndex',
-  components: { AConfigProvider: ConfigProvider, SvgIcon, PageGuideDrawer, NativeDateRangePicker, ...COMPONENT_MAP },
+  components: { SvgIcon, PageGuideDrawer, NativeDateRangePicker, ...COMPONENT_MAP },
   // 宿主（eform/wujie）可通过 props 注入初始参数（platform/menu/业务参数）
   props: {
     entryParams: {
@@ -722,22 +711,6 @@ export default {
   },
   // 组件方法
   methods: {
-    /**
-     * 数据治理模块统一弹层容器（弹层一律挂到 document.body）。
-     *
-     * <p>背景：App.vue 的全局 ConfigProvider 用 formatPop 决定弹层挂载点，
-     * 在微前端模式（{@code window.__POWERED_BY_WUJIE__}）下返回 {@code node.parentNode}。
-     * 弹层因此落在表格单元格 / 树节点 / 滚动容器的父级内，被这些容器的
-     * {@code overflow: hidden} 与 {@code z-index} 裁剪或压制 ——
-     * 这就是「本地开发正常（非微前端）、公司内网部署后被覆盖」的根因。</p>
-     *
-     * <p>组件级 ConfigProvider 优先级高于全局，故本模块内 popconfirm / tooltip /
-     * select 下拉 / dropdown 全部挂 body，行为与本地一致，且不影响平台其它模块。</p>
-     */
-    dgPopupContainer() {
-      return document.body
-    },
-
     /**
      * 获取分组图标内联SVG（不依赖外部精灵图，独立渲染）
      * @param {string} name - 图标名称

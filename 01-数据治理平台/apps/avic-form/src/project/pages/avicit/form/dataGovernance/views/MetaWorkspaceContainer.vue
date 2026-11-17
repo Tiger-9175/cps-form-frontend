@@ -50,6 +50,14 @@
             <a-radio-button value="architecture">按数据架构</a-radio-button>
           </a-radio-group>
         </div>
+        <!-- 未归属资产归集入口：仅架构模式且存在未归属表时显示 -->
+        <div v-if="treeMode === 'architecture' && unassignedTables.length" class="collect-bar">
+          <span class="collect-text">
+            <a-icon type="warning" style="color:#fa8c16" />
+            未归属 <b>{{ unassignedTables.length }}</b> 张
+          </span>
+          <a-button type="link" size="small" style="padding:0" @click="openCollectModal">一键归集</a-button>
+        </div>
         <div class="tree-scroll">
           <a-spin :spinning="architectureLoading" size="small" :delay="200">
           <a-tree
@@ -66,6 +74,16 @@
                 <a-icon type="apartment" style="color:#722ed1" />
                 {{ nodeData.title }}
                 <span class="tn-ts-count">（{{ nodeData.tableCount }} 张表）</span>
+                <!-- 批量移出：仅对非「未归属」且有表的架构显示
+                     用原生 title 而不是 a-tooltip —— a-tree 的 title 插槽里嵌 tooltip，
+                     在 antd 1.x 下会因作用域插槽的上下文传递问题引发渲染异常 -->
+                <a-icon
+                  v-if="!nodeData.unassigned && hasDirectTables(nodeData)"
+                  type="export"
+                  class="arch-remove-btn"
+                  title="批量移出该架构下的表"
+                  @click.stop="openRemoveModal(nodeData)"
+                />
               </span>
               <span v-else-if="!nodeData.isLeaf" class="tree-node-ts">
                 <a-icon type="database" style="color:#8c8c8c" />
@@ -565,6 +583,91 @@
         </a-empty>
       </a-spin>
     </a-drawer>
+
+    <!-- 未归属资产一键归集弹窗（2026-11-16） -->
+    <a-modal
+      title="归集未归属资产到数据架构"
+      :visible="collectModalVisible"
+      :confirm-loading="collecting"
+      ok-text="确认归集"
+      cancel-text="取消"
+      width="760px"
+      :style="{ top: '40px' }"
+      :body-style="{ maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' }"
+      @ok="doCollect"
+      @cancel="collectModalVisible = false"
+    >
+      <a-alert type="info" show-icon style="margin-bottom:12px">
+        <template slot="message">
+          已选 <b>{{ collectSelectedIds.length }}</b> / {{ unassignedTables.length }} 张。
+          归集后这些表会挂到目标数据架构下，并同步到资产总览的归属统计。
+        </template>
+      </a-alert>
+
+      <a-row :gutter="12" style="margin-bottom:12px">
+        <a-col :span="12">
+          <div class="collect-field-label">目标数据架构 <span style="color:#f5222d">*</span></div>
+          <a-select
+            v-model="collectTargetDomainId"
+            placeholder="请选择数据架构"
+            style="width:100%"
+            show-search
+            option-filter-prop="children"
+          >
+            <a-select-option v-for="o in archOptions" :key="o.value" :value="o.value">
+              {{ o.label }}（{{ o.tableCount }} 张）
+            </a-select-option>
+          </a-select>
+        </a-col>
+        <a-col :span="12">
+          <div class="collect-field-label">筛选表</div>
+          <a-input-search v-model="collectSearchKw" placeholder="按表名/中文名过滤" allow-clear />
+        </a-col>
+      </a-row>
+
+      <a-table
+        :columns="collectColumns"
+        :data-source="collectCandidates"
+        :row-selection="{ selectedRowKeys: collectSelectedIds, onChange: onCollectSelect }"
+        :pagination="{ pageSize: 10, showTotal: t => '共 ' + t + ' 张' }"
+        size="small"
+        row-key="metaId"
+      />
+    </a-modal>
+
+    <!-- 批量移出弹窗（归集的反向操作，2026-11-17） -->
+    <a-modal
+      title="从数据架构移出表"
+      :visible="removeModalVisible"
+      :confirm-loading="removing"
+      ok-text="确认移出"
+      cancel-text="取消"
+      width="760px"
+      :style="{ top: '40px' }"
+      :body-style="{ maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' }"
+      @ok="doRemove"
+      @cancel="removeModalVisible = false"
+    >
+      <a-alert type="warning" show-icon style="margin-bottom:12px">
+        <template slot="message">
+          将把选中表从「<b>{{ removeSourceNode && removeSourceNode.title }}</b>」移出，
+          移出后归入「未归属数据架构」。表本身的元数据、标签、权责不受影响。
+        </template>
+      </a-alert>
+
+      <div style="margin-bottom:12px">
+        <a-input-search v-model="removeSearchKw" placeholder="按表名/中文名过滤" allow-clear />
+      </div>
+
+      <a-table
+        :columns="collectColumns"
+        :data-source="removeCandidates"
+        :row-selection="{ selectedRowKeys: removeSelectedIds, onChange: onRemoveSelect }"
+        :pagination="{ pageSize: 10, showTotal: t => '共 ' + t + ' 张' }"
+        size="small"
+        row-key="metaId"
+      />
+    </a-modal>
   </div>
 </template>
 
@@ -576,7 +679,7 @@ import labelDictService from '../data/labelDictService'
 import businessTagService from '../data/businessTagService'
 import { UPDATE_FREQUENCY_OPTIONS, DATA_VOLUME_OPTIONS } from '../data/dictConstants'
 import { itemService, STANDARD } from '../data/standardService'
-import { get } from '../utils/request'
+import { get, put } from '../utils/request'
 import { TYPE_LABELS, TYPE_COLORS } from '../data/standardTypes'
 import AITableCreator from '@projectPages/avicit/form/dataGovernance/components/AITableCreator.vue'
 
@@ -634,6 +737,18 @@ export default {
       architectureTreeData: [],     // 数据架构树（含挂载的物理表叶子节点）
       architectureLoaded: false,    // 是否已加载过（懒加载，首次切换才拉数据）
       architectureLoading: false,
+      // ===== 未归属资产归集（2026-11-16） =====
+      collectModalVisible: false,
+      collectTargetDomainId: undefined,
+      collectSelectedIds: [],
+      collectSearchKw: '',
+      collecting: false,
+      // ===== 批量移出（归集的反向操作，2026-11-17） =====
+      removeModalVisible: false,
+      removeSourceNode: null,
+      removeSelectedIds: [],
+      removeSearchKw: '',
+      removing: false,
       // ===== 字段标准绑定（标准目录-标准条目列） =====
       columnBindingMap: {},
       // ===== 字段全部锚点（标准/数据元/术语，M1 统一绑定模型）=====
@@ -689,6 +804,48 @@ export default {
         return out
       }
       return filterNodes(this.architectureTreeData)
+    },
+    /** 未归属数据架构的表节点（归集弹窗的数据源） */
+    unassignedTables() {
+      const node = (this.architectureTreeData || []).find(n => n.unassigned)
+      return node ? (node.children || []) : []
+    },
+    /** 可选的目标架构（根节点，排除「未归属」自身） */
+    archOptions() {
+      return (this.architectureTreeData || [])
+        .filter(n => n.archNode && !n.unassigned)
+        .map(n => ({ value: n.key.replace('arch:', ''), label: n.title, tableCount: n.tableCount }))
+    },
+    /** 移出弹窗的候选表（按关键字过滤） */
+    removeCandidates() {
+      const list = this.directTablesOf(this.removeSourceNode)
+      const kw = (this.removeSearchKw || '').trim().toUpperCase()
+      if (!kw) return list
+      return list.filter(t =>
+        ((t.tableName || '') + ' ' + (t.tableAlias || '')).toUpperCase().indexOf(kw) >= 0
+      )
+    },
+    /** 归集弹窗表格列 */
+    collectColumns() {
+      return [
+        { title: '物理表名', dataIndex: 'tableName', key: 'tableName', width: 240 },
+        {
+          title: '中文名',
+          dataIndex: 'tableAlias',
+          key: 'tableAlias',
+          customRender: (text) => text || '-'
+        },
+        { title: '表空间', dataIndex: 'tablespace', key: 'tablespace', width: 150 }
+      ]
+    },
+    /** 归集弹窗内按关键字过滤的候选表 */
+    collectCandidates() {
+      const kw = (this.collectSearchKw || '').trim().toUpperCase()
+      const list = this.unassignedTables
+      if (!kw) return list
+      return list.filter(t =>
+        ((t.tableName || '') + ' ' + (t.tableAlias || '')).toUpperCase().indexOf(kw) >= 0
+      )
     },
     columnList() {
       if (!this.selectedTableName) return []
@@ -1002,7 +1159,11 @@ export default {
           tablespace: ts,
           tableAlias: m.tableAlias || '',
           pkColumn: sum.pkColumn,
-          fkCount: sum.fkCount
+          fkCount: sum.fkCount,
+          // 归集弹窗需要：metaId 定位、meta 整包回传
+          // （PUT /table-meta/{id} 是全量赋值，只传 domainId 会把其他标签清空）
+          metaId: m.id,
+          meta: m
         }
       }
 
@@ -1040,6 +1201,169 @@ export default {
         })
       }
       return roots
+    },
+
+    // ====== 批量移出（归集的反向操作，2026-11-17） ======
+    /**
+     * 某个架构节点下的直属物理表（不含子架构的表，子架构由各自节点处理）。
+     *
+     * <p><b>必须定义在 methods 而非 computed</b>：它需要入参 node，
+     * 若放进 computed 会被 Vue 当作无参 getter 求值成数组，
+     * 导致 this.directTablesOf 不是函数 —— 模板渲染时调用即抛 TypeError，
+     * 整个组件渲染中断（2026-11-17 因此出现过一次白屏）。</p>
+     */
+    directTablesOf(node) {
+      if (!node || !node.children) return []
+      return node.children.filter(c => c.isLeaf && c.metaId)
+    },
+    /** 该架构节点是否有直属表（模板里控制「移出」图标是否出现） */
+    hasDirectTables(node) {
+      return this.directTablesOf(node).length > 0
+    },
+    /** 打开移出弹窗：默认全选该架构的直属表 */
+    openRemoveModal(node) {
+      const tables = this.directTablesOf(node)
+      if (!tables.length) {
+        this.$message.info('该数据架构下没有直属的表')
+        return
+      }
+      this.removeSourceNode = node
+      this.removeSearchKw = ''
+      this.removeSelectedIds = tables.map(t => t.metaId)
+      this.removeModalVisible = true
+    },
+    onRemoveSelect(keys) {
+      this.removeSelectedIds = keys || []
+    },
+    /**
+     * 执行批量移出：把选中表的 domainId 置空，回到「未归属数据架构」。
+     *
+     * <p>与归集对称：整包回传 meta（PUT 全量赋值，只传 domainId 会清空其他字段）；
+     * 分批提交（每批 8 个）避免打满连接池。</p>
+     */
+    async doRemove() {
+      if (!this.removeSelectedIds.length) {
+        this.$message.warning('请选择要移出的表')
+        return
+      }
+      const srcName = this.removeSourceNode ? this.removeSourceNode.title : ''
+      this.removing = true
+      let ok = 0
+      let fail = 0
+      try {
+        const byId = {}
+        this.directTablesOf(this.removeSourceNode).forEach(t => { byId[t.metaId] = t })
+        const ids = this.removeSelectedIds.slice()
+        const BATCH = 8
+        for (let i = 0; i < ids.length; i += BATCH) {
+          const chunk = ids.slice(i, i + BATCH)
+          const results = await Promise.all(chunk.map(id => {
+            const t = byId[id]
+            if (!t || !t.metaId) return Promise.resolve(false)
+            return put('/table-meta/' + t.metaId, {
+              ...t.meta,
+              domainId: null,
+              domainPath: null
+            }).then(() => true).catch(() => false)
+          }))
+          results.forEach(r => { r ? ok++ : fail++ })
+        }
+      } finally {
+        this.removing = false
+      }
+
+      if (ok) {
+        this.$message.success('已从「' + srcName + '」移出 ' + ok + ' 张表' +
+          (fail ? '，' + fail + ' 张失败' : ''))
+      }
+      if (fail) {
+        this.$message.error(fail + ' 张表移出失败，请重试')
+      }
+      if (ok) {
+        this.removeModalVisible = false
+        this.architectureLoaded = false
+        await this.loadArchitectureTree()
+        this.loadStats()
+      }
+    },
+
+    // ====== 未归属资产一键归集（2026-11-16） ======
+    /** 打开归集弹窗：默认全选未归属表，避免用户逐条勾 */
+    openCollectModal() {
+      if (!this.unassignedTables.length) {
+        this.$message.info('当前没有未归属数据架构的表')
+        return
+      }
+      this.collectTargetDomainId = undefined
+      this.collectSearchKw = ''
+      this.collectSelectedIds = this.unassignedTables.map(t => t.metaId)
+      this.collectModalVisible = true
+    },
+    onCollectSelect(keys) {
+      this.collectSelectedIds = keys || []
+    },
+    /**
+     * 执行归集：批量把选中表挂到目标数据架构。
+     *
+     * <p>两点必须注意：</p>
+     * <ul>
+     *   <li><b>整包回传 meta</b>：{@code PUT /table-meta/{id}} 的更新语句是全量赋值，
+     *       只传 domainId 会把表别名、标签、权责等其他字段清空，因此必须 {...meta} 展开；</li>
+     *   <li><b>分批提交</b>：一次 Promise.all 并发 50+ 请求会打满连接池
+     *       （此前已出现过 ORA-12516），按 8 个一批串行推进。</li>
+     * </ul>
+     */
+    async doCollect() {
+      if (!this.collectTargetDomainId) {
+        this.$message.warning('请选择目标数据架构')
+        return
+      }
+      if (!this.collectSelectedIds.length) {
+        this.$message.warning('请选择要归集的表')
+        return
+      }
+      const target = this.archOptions.find(o => String(o.value) === String(this.collectTargetDomainId))
+      const domainPath = target ? target.label : ''
+
+      this.collecting = true
+      let ok = 0
+      let fail = 0
+      try {
+        const byId = {}
+        this.unassignedTables.forEach(t => { byId[t.metaId] = t })
+        const ids = this.collectSelectedIds.slice()
+        const BATCH = 8
+        for (let i = 0; i < ids.length; i += BATCH) {
+          const chunk = ids.slice(i, i + BATCH)
+          const results = await Promise.all(chunk.map(id => {
+            const t = byId[id]
+            if (!t || !t.metaId) return Promise.resolve(false)
+            return put('/table-meta/' + t.metaId, {
+              ...t.meta,
+              domainId: this.collectTargetDomainId,
+              domainPath
+            }).then(() => true).catch(() => false)
+          }))
+          results.forEach(r => { r ? ok++ : fail++ })
+        }
+      } finally {
+        this.collecting = false
+      }
+
+      if (ok) {
+        this.$message.success('成功归集 ' + ok + ' 张表到「' + (target ? target.label : '') + '」' +
+          (fail ? '，' + fail + ' 张失败' : ''))
+      }
+      if (fail) {
+        this.$message.error(fail + ' 张表归集失败，请重试或检查数据')
+      }
+      if (ok) {
+        this.collectModalVisible = false
+        // 重新拉取，让架构树与表数立即反映归集结果
+        this.architectureLoaded = false
+        await this.loadArchitectureTree()
+        this.loadStats()
+      }
     },
 
     onTreeSelect(selectedKeys, info) {
@@ -1622,6 +1946,42 @@ export default {
   gap: 4px;
   font-weight: 600;
   color: #531dab;
+}
+/* 架构节点的「批量移出」图标：默认隐形，hover 节点时显现 */
+.arch-remove-btn {
+  margin-left: 4px;
+  font-size: 12px;
+  color: #bfbfbf;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, color 0.2s;
+}
+.ant-tree-node-content-wrapper:hover .arch-remove-btn {
+  opacity: 1;
+  color: #ff7a45;
+}
+.arch-remove-btn:hover {
+  color: #f5222d !important;
+}
+
+/* 未归属资产归集入口 */
+.collect-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 12px;
+  background: #fffbe6;
+  border-bottom: 1px solid #ffe58f;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.collect-text {
+  color: #8c6d1f;
+}
+.collect-field-label {
+  font-size: 12px;
+  color: #595959;
+  margin-bottom: 6px;
 }
 
 .tree-scroll {
