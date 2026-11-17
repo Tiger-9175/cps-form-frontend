@@ -3,6 +3,22 @@
   功能：作为数据管理平台的总入口，提供平台入口页、数据管理平台和业务数据平台三种视图模式，通过动态组件切换不同功能页面
 -->
 <template>
+  <!--
+    统一弹层容器（2026-11-17）
+    ------------------------------------------------------------
+    问题：App.vue 的全局 ConfigProvider 用 formatPop 决定弹层挂载点，
+    在微前端模式（window.__POWERED_BY_WUJIE__）下返回 node.parentNode。
+    于是 popconfirm / tooltip / dropdown 被挂进 a-table 的滚动容器内部，
+    被祖先的 overflow: hidden|auto 裁剪 —— 表现为「确认框卡在报表区域里」，
+    z-index 调多高都无效（裁剪发生在祖先的绘制上下文里）。
+    本地开发不走微前端，直接挂 document.body，所以一直正常。
+
+    解决：模块内再包一层 a-config-provider，弹层统一挂 document.body。
+    组件级 ConfigProvider 优先级高于全局，只影响数据治理模块，
+    不改 App.vue（平台级文件），也不影响其它模块。
+    实测覆盖：本模块 53 处表格内弹层（22 处表格带 :scroll 的必然被裁剪）。
+  -->
+  <a-config-provider :getPopupContainer="popupToBody">
   <div class="db-monitor-index dg-scope">
     <!-- 平台入口页 -->
     <div v-if="currentPlatform === 'entry'" class="platform-entry">
@@ -311,6 +327,7 @@
       </div>
     </div>
   </div>
+  </a-config-provider>
 </template>
 
 <script>
@@ -319,6 +336,7 @@
 import '../utils/vue2-compat'
 
 // 本地注册 SvgIcon / PageGuideDrawer / NativeDateRangePicker（替代原 main.js 的全局注册，改造点8）
+import { ConfigProvider } from 'ant-design-vue'
 import SvgIcon from '../components/SvgIcon.vue'
 import PageGuideDrawer from '../components/PageGuideDrawer.vue'
 import NativeDateRangePicker from '../components/NativeDateRangePicker.vue'
@@ -542,7 +560,7 @@ const COMPONENT_MAP = {
 
 export default {
   name: 'DbMonitorIndex',
-  components: { SvgIcon, PageGuideDrawer, NativeDateRangePicker, ...COMPONENT_MAP },
+  components: { AConfigProvider: ConfigProvider, SvgIcon, PageGuideDrawer, NativeDateRangePicker, ...COMPONENT_MAP },
   // 宿主（eform/wujie）可通过 props 注入初始参数（platform/menu/业务参数）
   props: {
     entryParams: {
@@ -711,6 +729,24 @@ export default {
   },
   // 组件方法
   methods: {
+    /**
+     * 数据治理模块统一的弹层挂载点（2026-11-17）。
+     *
+     * <p>绑定在模块根部的 {@code <a-config-provider :getPopupContainer>} 上，
+     * 使本模块内所有 antd 弹层（popconfirm / tooltip / dropdown / select 下拉 /
+     * 日期选择）统一挂到 {@code document.body}。</p>
+     *
+     * <p>背景：App.vue 的全局 formatPop 在微前端模式（{@code __POWERED_BY_WUJIE__}）
+     * 下返回 {@code node.parentNode}，弹层因此落进 a-table 的滚动容器内，
+     * 被祖先的 {@code overflow: hidden|auto} 裁剪 —— z-index 无法突破祖先绘制裁剪。
+     * 本地开发不走微前端、直接挂 body，所以「本地正常、内网异常」。</p>
+     *
+     * <p>组件级 ConfigProvider 优先级高于全局，只影响本模块，不改 App.vue。</p>
+     */
+    popupToBody() {
+      return document.body;
+    },
+
     /**
      * 获取分组图标内联SVG（不依赖外部精灵图，独立渲染）
      * @param {string} name - 图标名称

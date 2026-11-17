@@ -614,10 +614,27 @@
             show-search
             option-filter-prop="children"
           >
-            <a-select-option v-for="o in archOptions" :key="o.value" :value="o.value">
-              {{ o.label }}（{{ o.tableCount }} 张）
+            <!-- 按层级缩进展示，与「数据架构管理」的树结构一致；
+                 title 显示完整路径，长名字也能看清属于哪个父级 -->
+            <a-select-option
+              v-for="o in archOptions"
+              :key="o.value"
+              :value="o.value"
+              :title="o.path"
+            >
+              <span class="arch-opt-label" :style="{ paddingLeft: (o.depth * 16) + 'px' }">
+                <span v-if="o.depth > 0" class="arch-opt-branch">└</span>{{ o.label }}
+              </span>
+              <span class="arch-opt-count">（{{ o.tableCount }} 张）</span>
             </a-select-option>
           </a-select>
+          <!-- 层级提示：选到 L1 时说明表会挂在顶层，避免误以为挂到了叶子 -->
+          <div v-if="collectTargetNode" class="arch-opt-hint">
+            路径：{{ collectTargetNode.path }}
+            <span v-if="!collectTargetNode.leaf" class="arch-opt-warn">
+              （该节点非叶子，按 DCMM 规范表应挂在「业务过程 / 逻辑数据实体」上）
+            </span>
+          </div>
         </a-col>
         <a-col :span="12">
           <div class="collect-field-label">筛选表</div>
@@ -810,11 +827,43 @@ export default {
       const node = (this.architectureTreeData || []).find(n => n.unassigned)
       return node ? (node.children || []) : []
     },
-    /** 可选的目标架构（根节点，排除「未归属」自身） */
+    /**
+     * 可选的目标架构：**递归展开整棵树**，带层级深度与完整路径。
+     *
+     * <p>原实现只取了第一层（.filter(n => n.archNode).map(...)），
+     * 导致「数据架构管理」里建的子架构在下拉框里完全看不到、也选不了；
+     * 且选项只有节点名、没有层级关系，看起来不像一棵树。</p>
+     *
+     * <p>现在按 depth 做缩进、携带 path（父 / 子 / 孙）作为 hover 提示与写入值，
+     * 与「配置与字典 → 数据架构管理」的树结构保持一致。</p>
+     */
     archOptions() {
-      return (this.architectureTreeData || [])
-        .filter(n => n.archNode && !n.unassigned)
-        .map(n => ({ value: n.key.replace('arch:', ''), label: n.title, tableCount: n.tableCount }))
+      const out = []
+      const walk = (nodes, depth, parentPath) => {
+        (nodes || []).forEach(n => {
+          if (!n.archNode || n.unassigned) return
+          const path = parentPath ? (parentPath + ' / ' + n.title) : String(n.title)
+          out.push({
+            value: String(n.key).replace('arch:', ''),
+            label: n.title,
+            path,
+            depth,
+            tableCount: n.tableCount || 0,
+            // FLOW / ENTITY 是 DCMM 规定可挂表的叶子；其余层级挂表属存量现状
+            leaf: n.nodeType === 'FLOW' || n.nodeType === 'ENTITY'
+          })
+          // 只递归「架构子节点」，跳过挂在下面的表叶子
+          const kids = (n.children || []).filter(c => c.archNode)
+          if (kids.length) walk(kids, depth + 1, path)
+        })
+      }
+      walk(this.architectureTreeData, 0, '')
+      return out
+    },
+    /** 归集弹窗当前选中的架构节点（用于显示层级提示） */
+    collectTargetNode() {
+      if (this.collectTargetDomainId === undefined || this.collectTargetDomainId === null) return null
+      return this.archOptions.find(o => String(o.value) === String(this.collectTargetDomainId)) || null
     },
     /** 移出弹窗的候选表（按关键字过滤） */
     removeCandidates() {
@@ -1323,7 +1372,9 @@ export default {
         return
       }
       const target = this.archOptions.find(o => String(o.value) === String(this.collectTargetDomainId))
-      const domainPath = target ? target.label : ''
+      // 写入完整层级路径（如「主数据域 / 物料主题域 / 物料主数据」），
+      // 而不是只有节点名 —— 元数据侧的 DOMAIN_PATH 用于画像与打标展示
+      const domainPath = target ? target.path : ''
 
       this.collecting = true
       let ok = 0
@@ -1982,6 +2033,31 @@ export default {
   font-size: 12px;
   color: #595959;
   margin-bottom: 6px;
+}
+
+/* 架构下拉：层级缩进 + 表数 */
+.arch-opt-label {
+  display: inline-block;
+}
+.arch-opt-branch {
+  color: #bfbfbf;
+  margin-right: 4px;
+  font-family: monospace;
+}
+.arch-opt-count {
+  color: #bfbfbf;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.arch-opt-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #8c8c8c;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.arch-opt-warn {
+  color: #d48806;
 }
 
 .tree-scroll {

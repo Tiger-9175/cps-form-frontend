@@ -58,7 +58,7 @@
       <a-icon type="link" />
       绑定表
       </a-button>
-      <a-popconfirm title="确定要删除该数据架构吗？" @confirm="handleDelete" ok-text="确定" cancel-text="取消">
+      <a-popconfirm :get-popup-container="popupToBody" title="确定要删除该数据架构吗？" @confirm="handleDelete" ok-text="确定" cancel-text="取消">
       <a-button size="small" type="danger" style="margin-left: 8px">
       <a-icon type="delete" />
       删除
@@ -170,13 +170,21 @@
       </a-tab-pane>
       <!-- Tab 2：子域列表 -->
       <a-tab-pane key="children" :tab="'子域列表 (' + childDomains.length + ')'">
+      <!-- 2026-11-17：补分页（原来 pagination=false，子架构一多就整页拉长），
+           并把 size 由 middle 提到 default —— middle 的行高只有约 47px，
+           子架构名称/编码挤在一行里可读性差 -->
       <a-table
       :columns="childColumns"
       :data-source="childDomains"
-      :pagination="false"
+      :pagination="{
+        pageSize: 10,
+        showSizeChanger: true,
+        pageSizeOptions: ['10', '20', '50'],
+        showTotal: t => '共 ' + t + ' 个子架构'
+      }"
       :loading="detailLoading"
       row-key="id"
-      size="middle"
+      size="default"
       >
       <template slot="action" slot-scope="text, record">
       <a-button type="link" size="small" @click.stop="handleSelectChild(record)">
@@ -185,7 +193,8 @@
       <a-button type="link" size="small" @click.stop="handleEditChild(record)">
       编辑
       </a-button>
-      <a-popconfirm title="确定删除？" @confirm="handleDeleteChild(record)" ok-text="确定" cancel-text="取消">
+      <!-- 同样挂到 body：子域列表本身也在滚动表格内，弹层会被裁剪 -->
+      <a-popconfirm :get-popup-container="popupToBody" title="确定删除？" @confirm="handleDeleteChild(record)" ok-text="确定" cancel-text="取消">
       <a-button type="link" size="small" danger>
       删除
       </a-button>
@@ -255,7 +264,17 @@
       {{ record.tableCnName || record.tableAlias || '-' }}
       </template>
       <template slot="action" slot-scope="text, record">
-      <a-popconfirm :title="'确定将 ' + getTableDisplayName(record) + ' 移出该数据架构？'" @confirm="handleUnbindTable(record)" ok-text="确定" cancel-text="取消">
+      <!-- 2026-11-17：显式指定弹层挂载到 body。
+           内网以微前端方式集成时，全局 getPopupContainer 曾把弹层挂到 node.parentNode，
+           于是这个「移出架构」的确认框落进 a-table 的滚动容器内部，
+           被容器的 overflow 裁剪 —— 表现为「卡在报表区域里」，z-index 再高也无效。 -->
+      <a-popconfirm
+      :title="'确定将 ' + getTableDisplayName(record) + ' 移出该数据架构？'"
+      :get-popup-container="popupToBody"
+      @confirm="handleUnbindTable(record)"
+      ok-text="确定"
+      cancel-text="取消"
+      >
       <a-button type="link" size="small" danger>
       移出架构
       </a-button>
@@ -316,9 +335,11 @@
           <a-col :span="12">
             <a-form-item label="节点类型" required>
               <a-select v-model="modalForm.nodeType" :placeholder="modalType === 'add' ? '请选择节点类型' : '节点类型'" :disabled="modalType === 'edit'">
-                <a-select-option v-for="opt in allowedNodeTypeOptions" :key="opt.code" :value="opt.code">
-                  {{ opt.displayName }}
-                </a-select-option>
+              <!-- 2026-11-17：选项带层级标识，让用户明确当前在建第几层；
+                   名称由后端 NodeTypeEnum 提供（主题域分组/主题域/业务对象/逻辑数据实体） -->
+              <a-select-option v-for="opt in allowedNodeTypeOptions" :key="opt.code" :value="opt.code">
+                {{ opt.displayName }}<span class="node-type-level">（L{{ opt.level }}）</span>
+              </a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -586,20 +607,35 @@ export default {
     },
     // 根据父节点类型，计算当前允许创建的子节点类型选项
     allowedNodeTypeOptions() {
-      const parentType = this.modalType === 'add' && this.parentId
+      // 2026-11-17 修复「编辑时节点类型显示英文」：
+      // 原逻辑不论新增还是编辑都在算 parentType，编辑态因 modalType!=='add' 得到 null，
+      // 于是选项只剩 ['DOMAIN'] 一个；而 a-select 若找不到与当前值（如 SUBJECT / TOPIC）
+      // 匹配的 option，会把 value 原样显示 —— 用户看到的就是英文 code。
+      // 编辑态下拉是 disabled（不允许改类型），这里给出**全量类型**只为正确回显中文名。
+      if (this.modalType === 'edit') {
+        return this.domainConfig.nodeTypes || []
+      }
+
+      const parentType = this.parentId
         ? (this.selectedDomain && this.selectedDomain.nodeType)
         : null
+      // 2026-11-17：按 DCMM L1→L2→L3(→L4) 单线收敛。
+      // 原映射是双轨道（DOMAIN → FLOW_GROUP|SUBJECT → FLOW|TOPIC → ENTITY），
+      // 第一层子架构会同时给出「业务域 / 主题域」两个语义重叠的选项，用户无法判断该选哪个。
+      // 现在新增时只给非流程化主线：主题域分组 → 主题域 → 业务对象 → 逻辑数据实体。
+      // FLOW_GROUP / FLOW 仍保留在枚举中（兼容存量数据与编辑），只是新建时不再提供。
       const map = {
-        null: ['DOMAIN'],
-        'DOMAIN': ['FLOW_GROUP', 'SUBJECT'],
+        null: ['DOMAIN'],          // L1 主题域分组
+        'DOMAIN': ['SUBJECT'],     // L2 主题域
+        'SUBJECT': ['TOPIC'],      // L3 业务对象
+        'TOPIC': ['ENTITY'],       // L4 逻辑数据实体（叶子，可挂表）
+        'ENTITY': [],
+        // 存量双轨节点：保留子级映射，避免已有 FLOW_GROUP 无法继续加子节点
         'FLOW_GROUP': ['FLOW'],
-        'FLOW': [],
-        'SUBJECT': ['TOPIC'],
-        'TOPIC': ['ENTITY'],
-        'ENTITY': []
+        'FLOW': []
       }
       const allowed = map[String(parentType)] || []
-      return this.domainConfig.nodeTypes.filter(n => allowed.includes(n.code))
+      return (this.domainConfig.nodeTypes || []).filter(n => allowed.includes(n.code))
     },
     // 过滤后的域表列表（按搜索关键字）
     filteredDomainTables() {
@@ -881,7 +917,8 @@ export default {
     handleEdit() {
       this.modalType = 'edit'
       this.editId = this.selectedDomain.id
-      this.parentId = null
+      // 同 handleEditChild：编辑必须沿用原父级，否则会被后端全量赋值打成根节点
+      this.parentId = this.selectedDomain.parentId != null ? this.selectedDomain.parentId : null
       this.modalForm = {
         code: this.selectedDomain.code,
         name: this.selectedDomain.name,
@@ -902,7 +939,11 @@ export default {
     handleEditChild(record) {
       this.modalType = 'edit'
       this.editId = record.id
-      this.parentId = null
+      // 2026-11-17 修复「编辑子架构后跳到根层级」：
+      // 原来这里写的是 this.parentId = null，而 handleModalOk 会把它作为 parentId 提交，
+      // 后端 update 的 SQL 对 PARENT_ID 是全量赋值 → 子节点被打成根节点。
+      // 编辑必须沿用节点原有的父级。
+      this.parentId = record.parentId != null ? record.parentId : null
       this.modalForm = {
         code: record.code,
         name: record.name,
@@ -944,9 +985,12 @@ export default {
           this.$message.success('修改成功')
         }
         this.modalVisible = false
-        this.loadTreeData()
+        // 2026-11-17 修复「新增第一个子架构后子域列表不显示，新增第二个才显示前一个」：
+        // 原实现没 await —— loadTreeData 是异步的，紧接着的 loadDomainDetail
+        // 读到的仍是旧树里的 children，于是列表总是慢一拍（显示上一个新增的）。
+        await this.loadTreeData()
         if (this.selectedKeys.length) {
-          this.loadDomainDetail(this.selectedKeys[0])
+          await this.loadDomainDetail(this.selectedKeys[0])
         }
       } catch (e) {
         // 请求层已弹出具体错误信息，此处保持弹窗打开，便于用户修正后重试
@@ -1351,6 +1395,19 @@ export default {
       return findPath(this.treeData, domainId, '') || (this.selectedDomain ? this.selectedDomain.name : '')
     },
     /**
+     * 弹层统一挂到 document.body（2026-11-17）。
+     *
+     * <p>内网以微前端方式集成时，全局 getPopupContainer 曾把弹层挂到 node.parentNode，
+     * popconfirm 因此落进 a-table 的滚动容器内部，被祖先的 overflow 裁剪 ——
+     * z-index 无法突破祖先的绘制裁剪，表现为「确认框卡在报表区域里」。</p>
+     *
+     * <p>本方法供页内弹层显式指定挂载点，与 App.vue 中 formatPop 恒返回 body 保持一致。</p>
+     */
+    popupToBody() {
+      return document.body
+    },
+
+    /**
      * 单张表移出架构
      */
     async handleUnbindTable(record) {
@@ -1379,6 +1436,12 @@ export default {
 
 <style lang="less">
 @import '../styles/variables.less';
+
+/* 节点类型下拉的层级标识（L1/L2/L3/L4） */
+.node-type-level {
+  color: #bfbfbf;
+  font-size: 12px;
+}
 
 .business-domain-view {
   height: 100%;

@@ -39,7 +39,8 @@ export const adminMenuGroups = [
     items: [
       { path: 'metrics', title: '指标字典', icon: 'table', component: 'MetricPage' },
       { path: 'suggestions', title: '预设问法', icon: 'edit', component: 'SuggestionPage' },
-      { path: 'learning', title: '未命中治理', icon: 'bulb', component: 'LearningPage' }
+      { path: 'learning', title: '未命中治理', icon: 'bulb', component: 'LearningPage' },
+      { path: 'contracts', title: '数据源契约', icon: 'api', component: 'SourceContractPage' }
     ]
   },
   {
