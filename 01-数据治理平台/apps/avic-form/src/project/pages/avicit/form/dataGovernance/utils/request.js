@@ -96,6 +96,45 @@ service.interceptors.request.use(
 /**
  * 响应拦截器
  */
+/**
+ * 从 axios 超时错误里提取超时秒数。
+ *
+ * <p>优先解析 message（"timeout of 60000ms exceeded"），
+ * 解析不到再读 config.timeout —— 因为取消/中断类错误可能没有 message。</p>
+ *
+ * @param {Object} error axios error
+ * @returns {number} 秒数；无法判断返回 0
+ */
+function parseTimeoutSeconds(error) {
+  const m = /timeout of (\d+)\s*ms/i.exec((error && error.message) || '')
+  if (m) return Math.round(Number(m[1]) / 1000)
+  const t = error && error.config && error.config.timeout
+  return t ? Math.round(t / 1000) : 0
+}
+
+/**
+ * 按超时时长生成用户可读的提示语。
+ *
+ * <p>刻意区分档位：短超时多为网络抖动（重试即可），
+ * 长超时通常是数据量过大（应缩小范围），提示要有可执行的建议。</p>
+ *
+ * @param {number} seconds 超时秒数
+ * @returns {string} 提示文案
+ */
+function buildTimeoutMessage(seconds) {
+  if (!seconds) return '请求超时，请稍后重试。'
+  if (seconds <= 5) {
+    return '数据加载超时（' + seconds + ' 秒），请稍后重试。'
+  }
+  if (seconds <= 15) {
+    return '数据加载超时（' + seconds + ' 秒）。请稍后重试；若持续出现，可缩小查询范围。'
+  }
+  if (seconds <= 60) {
+    return '数据量较大，加载超过 ' + seconds + ' 秒已中止。建议缩小查询范围（如按表空间、时间筛选）后重试。'
+  }
+  return '查询执行超过 ' + Math.round(seconds / 60) + ' 分钟已中止。该操作耗时较长，请稍后重试或联系管理员。'
+}
+
 service.interceptors.response.use(
   response => {
     const res = response.data
@@ -121,11 +160,36 @@ service.interceptors.response.use(
       // 请求被取消，静默处理
       return Promise.reject(error)
     }
+
+    // ③ 超时 / 网络中断（axios 无 response）
+    //    超时的原始 message 是 "timeout of 60000ms exceeded"，
+    //    直接弹给用户会被误解为程序 BUG。这里转成可读提示，
+    //    并按超时时长给出不同的处置建议；原始信息保留到 rawMessage 与控制台。
+    const isTimeout = error.code === 'ECONNABORTED' || /timeout of \d+\s*ms/i.test(error.message || '')
+    const isNetwork = !error.response && /network\s*error/i.test(error.message || '')
+    if (isTimeout || isNetwork) {
+      const seconds = parseTimeoutSeconds(error)
+      const msg = isTimeout ? buildTimeoutMessage(seconds) : '网络连接异常，请检查网络后重试。'
+      if (error.message) error.rawMessage = error.message
+      error.message = msg
+      console.warn(
+        '[请求超时] url=%s, timeout=%ss, 原始信息=%s',
+        (error.config && error.config.url) || '-',
+        seconds || '-',
+        error.rawMessage || '-'
+      )
+      // 5 秒展示时长：提示偏长，默认 3 秒看不清
+      message.error(msg, 5)
+      return Promise.reject(error)
+    }
+
     const status = error.response && error.response.status
     const data = error.response && error.response.data
     let msg
     if (status === 404) {
       msg = (data && data.message) || '接口不存在（404）'
+    } else if (status === 504) {
+      msg = '服务响应超时，请稍后重试。'
     } else if (status >= 500) {
       msg = (data && data.message) || '服务异常，请稍后重试'
     } else if (status === 400) {

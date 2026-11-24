@@ -50,7 +50,7 @@
 
           <!-- 收藏区：紧凑横向卡片 -->
           <div class="agent-card-grid" v-if="sec.list.length && sec.key === 'fav'">
-            <div class="agent-card compact-card" v-for="agent in sec.list" :key="agent.id" @click="openDetail(agent)">
+            <div class="agent-card compact-card" v-for="agent in sec.list" :key="agent.id" @click="onCardClick(agent)">
               <div class="agent-avatar small" :style="{ background: avatarGradient(agent.agentName) }">{{ (agent.agentName || 'A').charAt(0) }}</div>
               <div class="compact-main">
                 <div class="card-title">{{ agent.agentName }}</div>
@@ -72,14 +72,18 @@
 
           <!-- 全部区：完整卡片 -->
           <div class="agent-card-grid" v-else-if="sec.list.length">
-            <div class="agent-card" v-for="agent in sec.list" :key="agent.id" @click="openDetail(agent)">
+            <div class="agent-card" v-for="agent in sec.list" :key="agent.id" @click="onCardClick(agent)">
               <div class="card-top">
                 <div class="agent-avatar" :style="{ background: avatarGradient(agent.agentName) }">{{ (agent.agentName || 'A').charAt(0) }}</div>
                 <div class="card-title-wrap">
                   <div class="card-title">{{ agent.agentName }}</div>
                   <a-tag v-if="agent.category" class="card-type-tag" color="purple">{{ agent.category }}</a-tag>
+                  <a-tag v-if="isExternalAgent(agent)" class="card-type-tag" color="blue">外部打开</a-tag>
                 </div>
                 <div class="card-top-actions">
+                  <a-tooltip v-if="isExternalAgent(agent)" title="查看详情与评论">
+                    <a-icon class="card-action-icon" type="info-circle" @click.stop="openDetail(agent)" />
+                  </a-tooltip>
                   <a-tooltip title="查看评论">
                     <a-icon class="card-action-icon" type="message" @click.stop="openQuickReviews(agent)" />
                   </a-tooltip>
@@ -572,6 +576,52 @@ export default {
         h = (h * 31 + s.charCodeAt(i)) % 360
       }
       return 'linear-gradient(135deg, hsl(' + h + ', 68%, 58%), hsl(' + ((h + 45) % 360) + ', 72%, 48%))'
+    },
+    /** 解析智能体的应用模式（老数据按「有密钥→平台内对话，否则按地址打开」兜底） */
+    modeOf(agent) {
+      if (!agent) return ''
+      if (agent.accessMode) return agent.accessMode
+      if (agent.chatEnabled !== false) return 'EMBED_CHAT'
+      return agent.agentUrl ? 'NEW_TAB' : ''
+    },
+    /** 是否为「外部打开」模式（系统浏览器 / 新页签） */
+    isExternalAgent(agent) {
+      const mode = this.modeOf(agent)
+      return mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB'
+    },
+    /**
+     * 卡片点击：外部模式的智能体直接打开浏览器，不再弹平台内对话窗。
+     * <p>平台内对话模式维持原行为（弹窗 + 会话）。</p>
+     */
+    onCardClick(agent) {
+      if (!agent) return
+      const mode = this.modeOf(agent)
+      if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') {
+        if (!agent.agentUrl) {
+          this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
+          return
+        }
+        this.openExternal(agent, mode)
+        return
+      }
+      this.openDetail(agent)
+    },
+    /**
+     * 直接打开外部地址：新窗口（系统浏览器）或新页签。
+     * <p>注意：window.open 必须在点击事件同步调用，先打开再异步上报次数，
+     * 否则会被浏览器当成弹窗拦截。</p>
+     */
+    openExternal(agent, mode) {
+      const features = mode === 'EXTERNAL_BROWSER' ? 'width=1280,height=860' : ''
+      const win = window.open(agent.agentUrl, '_blank', features)
+      if (!win) {
+        this.$message.warning('浏览器拦截了新窗口，请允许本站弹窗后重试')
+        return
+      }
+      try { win.opener = null } catch (e) { /* 跨域时忽略 */ }
+      // 记录打开次数与调用日志（失败不影响打开）
+      try { agentService.use(agent.id).catch(function () { /* 忽略 */ }) } catch (e) { /* 忽略 */ }
+      this.$message.success(mode === 'EXTERNAL_BROWSER' ? '已在新窗口打开智能体' : '已在新页签打开智能体')
     },
     openDetail(agent) {
       this.currentAgent = agent

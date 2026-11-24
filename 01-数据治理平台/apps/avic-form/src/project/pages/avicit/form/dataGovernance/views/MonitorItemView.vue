@@ -120,7 +120,7 @@
           </a-tag>
         </template>
         <template slot="scopeLevel" slot-scope="text, record">
-          <a-tag :color="record.scopeLevel === 'COLUMN' ? 'purple' : 'default'">
+          <a-tag :color="record.scopeLevel === 'COLUMN' ? 'purple' : ''">
             {{ record.scopeLevel === 'COLUMN' ? '字段级' : '表级' }}
           </a-tag>
         </template>
@@ -129,7 +129,7 @@
           <span v-else>{{ orphanTypeText(record.orphanType) }}</span>
         </template>
         <template slot="status" slot-scope="text, record">
-          <a-tag :color="record.status === 'ENABLED' ? 'green' : 'default'">
+          <a-tag :color="record.status === 'ENABLED' ? 'green' : ''">
             {{ record.status === 'ENABLED' ? '已启用' : '已停用' }}
           </a-tag>
         </template>
@@ -501,7 +501,7 @@ export default {
         case 'NO_CONFIG': return 'orange'
         case 'NO_FK': return 'blue'
         case 'BOTH': return 'red'
-        default: return 'default'
+        default: return ''
       }
     }
   }

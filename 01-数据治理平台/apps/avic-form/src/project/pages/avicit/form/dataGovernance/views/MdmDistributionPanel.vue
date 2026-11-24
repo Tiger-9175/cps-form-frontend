@@ -37,10 +37,10 @@
           <a-tag :color="typeColor(text)">{{ typeText(text) }}</a-tag>
         </template>
         <template slot="autoSync" slot-scope="text">
-          <a-tag :color="text === 1 ? 'green' : 'default'">{{ text === 1 ? '自动' : '手动' }}</a-tag>
+          <a-tag :color="text === 1 ? 'green' : ''">{{ text === 1 ? '自动' : '手动' }}</a-tag>
         </template>
         <template slot="enabled" slot-scope="text">
-          <a-tag :color="text === 1 ? 'green' : 'default'">{{ text === 1 ? '启用' : '停用' }}</a-tag>
+          <a-tag :color="text === 1 ? 'green' : ''">{{ text === 1 ? '启用' : '停用' }}</a-tag>
         </template>
         <template slot="action" slot-scope="text, record">
           <a-button type="link" size="small" @click="testConnection(record)" :loading="record._testing">测试</a-button>
@@ -365,3 +365,7 @@ export default {
   }
 }
 </script>
+
+<style lang="less" scoped>
+@import './mdm-table.less';
+</style>

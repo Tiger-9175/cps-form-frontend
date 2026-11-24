@@ -262,7 +262,9 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
+@import './mdm-table.less';
+
 .field-selected {
   background-color: #e6f7ff;
   padding: 4px 8px;

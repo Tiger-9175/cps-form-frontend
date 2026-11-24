@@ -41,7 +41,7 @@ export default {
      * @param {string} type - 动态类型（discovery/change/issue/review）
      * @returns {string} 颜色值
      */
-    timelineColor(type) { return { discovery: 'blue', change: 'green', issue: 'red', review: 'orange' }[type] || 'gray' },
+    timelineColor(type) { return { discovery: 'blue', change: 'green', issue: 'red', review: 'orange' }[type] || '' },
     /**
      * 获取动态类型对应的图标名称
      * @param {string} type - 动态类型（discovery/change/issue/review）

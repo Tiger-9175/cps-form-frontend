@@ -31,7 +31,7 @@
                     <a-tag v-if="node.categoryType" size="small" class="node-tag">
                       {{ node.categoryType }}
                     </a-tag>
-                    <a-tag v-if="node.enabled === 0" color="default" size="small">禁用</a-tag>
+                    <a-tag v-if="node.enabled === 0" size="small">禁用</a-tag>
                     <span class="node-actions">
                       <a-button type="link" size="small" @click.stop="showModal(node)">编辑</a-button>
                       <a-button type="link" size="small" @click.stop="showAddChildModal(node)">
@@ -305,7 +305,7 @@ export default {
     },
     getLevelColor(levelNum) {
       const colors = { 1: 'purple', 2: 'blue', 3: 'green' }
-      return colors[levelNum] || 'default'
+      return colors[levelNum] || ''
     },
     level1Color(index) {
       const palette = ['purple', 'cyan', 'orange', 'geekblue', 'magenta', 'green']

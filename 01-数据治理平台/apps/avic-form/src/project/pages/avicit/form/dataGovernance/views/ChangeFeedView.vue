@@ -14,7 +14,7 @@
         <a-timeline-item
           v-for="item in notificationList"
           :key="item.id"
-          :color="item.readStatus === 'UNREAD' ? 'blue' : 'gray'"
+          :color="item.readStatus === 'UNREAD' ? 'blue' : ''"
         >
           <!-- 通知卡片 -->
           <a-card

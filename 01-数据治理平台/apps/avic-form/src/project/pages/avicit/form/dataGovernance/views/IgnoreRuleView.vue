@@ -68,7 +68,7 @@
           <a-tag color="blue">{{ issueTypeText(record.issueType) }}</a-tag>
         </template>
         <template slot="enabled" slot-scope="text, record">
-          <a-tag :color="record.enabled ? 'green' : 'default'">
+          <a-tag :color="record.enabled ? 'green' : ''">
             {{ record.enabled ? '生效中' : '已停用' }}
           </a-tag>
         </template>

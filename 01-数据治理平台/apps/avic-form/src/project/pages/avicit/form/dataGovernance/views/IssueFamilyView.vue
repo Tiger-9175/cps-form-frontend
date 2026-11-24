@@ -231,8 +231,8 @@ export default {
         case 'L0': return 'green'
         case 'L1': return 'blue'
         case 'L2': return 'orange'
-        case 'L3': return 'default'
-        default:   return 'default'
+        case 'L3': return ''
+        default:   return ''
       }
     }
   }

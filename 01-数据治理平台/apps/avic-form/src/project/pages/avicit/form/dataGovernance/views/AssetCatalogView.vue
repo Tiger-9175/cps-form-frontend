@@ -236,7 +236,7 @@
             row-key="tableName"
           >
             <template #businessRole="role">
-              <a-tag :color="role === 'MAIN' ? 'blue' : role === 'RELATED' ? 'green' : 'default'">
+              <a-tag :color="role === 'MAIN' ? 'blue' : role === 'RELATED' ? 'green' : ''">
                 {{ role === 'MAIN' ? '主表' : role === 'RELATED' ? '相关表' : '字典表' }}
               </a-tag>
             </template>

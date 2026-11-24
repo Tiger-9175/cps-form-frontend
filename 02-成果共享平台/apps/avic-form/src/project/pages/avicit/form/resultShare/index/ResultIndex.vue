@@ -5,7 +5,18 @@
   形态完全复刻数据治理前端 DbMonitorIndex.vue（基线 §3.3 / §3.4）。
 -->
 <template>
-  <div class="result-share-index rs-scope">
+  <!--
+    ★ 弹层挂载点重定向（2026-11-20）
+    App.vue 的全局 getPopupContainer（formatPop）在微前端模式
+    （window.__POWERED_BY_WUJIE__）下返回 node.parentNode，弹层因此落进
+    a-table 的滚动容器内部，被祖先的 overflow: hidden|auto 裁剪 ——
+    表现为「确认框/下拉/提示卡在表格里」，此时 z-index 调多高都无效
+    （裁剪发生在祖先的绘制上下文，子元素无法突破）。
+
+    组件级 ConfigProvider 优先级高于根级，只影响本模块，不改 App.vue。
+  -->
+  <a-config-provider :get-popup-container="popupToBody">
+    <div class="result-share-index rs-scope">
     <!-- ===== 平台入口页 ===== -->
     <div v-if="currentPlatform === 'entry'" class="platform-entry">
       <div class="entry-container">
@@ -241,7 +252,8 @@
         </div>
       </div>
     </div>
-  </div>
+    </div>
+  </a-config-provider>
 </template>
 
 <script>
@@ -381,6 +393,19 @@ export default {
     }
   },
   methods: {
+    /**
+     * 弹层统一挂到 document.body。
+     *
+     * <p>覆盖 App.vue 的全局 formatPop：后者在 wujie 微前端模式下返回
+     * {@code node.parentNode}，会让 popconfirm / dropdown / tooltip 落进
+     * a-table 的滚动容器，被祖先 overflow 裁剪，z-index 无法补救。</p>
+     *
+     * @returns {HTMLElement} body 节点
+     */
+    popupToBody() {
+      return document.body
+    },
+
     getAdminComponent(componentName) {
       return COMPONENT_MAP[componentName] || null
     },

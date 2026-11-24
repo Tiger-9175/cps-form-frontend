@@ -288,7 +288,7 @@ export default {
         'QUALITY_ISSUE': 'red',
         'DATA_UPDATE': 'green'
       }
-      return colorMap[type] || 'default'
+      return colorMap[type] || ''
     },
 
     /**

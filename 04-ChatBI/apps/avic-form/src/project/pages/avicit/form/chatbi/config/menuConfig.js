@@ -52,6 +52,7 @@ export const adminMenuGroups = [
       { path: 'badcases', title: 'Bad Case', icon: 'warning', component: 'BadCasePage' },
       { path: 'candidates', title: '点赞候选', icon: 'like', component: 'CandidatePage' },
       { path: 'goldencases', title: '金句管理', icon: 'bulb', component: 'GoldenCasePage' },
+      { path: 'benchmark', title: 'Benchmark', icon: 'experiment', component: 'BenchmarkPage' },
       { path: 'setting', title: '系统设置', icon: 'setting', component: 'SettingPage' }
     ]
   }

@@ -1,0 +1,25 @@
+/**
+ * 主数据管理模块 —— 表格行高统一为字号的两倍
+ *
+ * 用法（组件内）：
+ *   <style lang="less" scoped>
+ *   @import '<相对路径>/mdm-table.less';
+ *   </style>
+ *
+ * 说明：
+ *   1) 用无单位 line-height，跟随全局字号自动换算（行高 = 2 × font-size），
+ *      不写死 px，主题字号调整后依然成立；
+ *   2) 需要 !important 覆盖 antd 的 size="small" / 默认 padding 规则；
+ *   3) 单元格内若含 a-tag / a-button 等更高元素，行高以内容为准自然撑开。
+ */
+::v-deep .ant-table-thead > tr > th,
+::v-deep .ant-table-tbody > tr > td {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 2 !important;
+}
+
+/* 紧凑行高下补回上下边界，避免表头/表体视觉粘连 */
+::v-deep .ant-table-thead > tr > th {
+  border-bottom: 1px solid #e8e8e8;
+}

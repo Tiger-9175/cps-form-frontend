@@ -272,7 +272,7 @@ export default {
      * @returns {string} 标签颜色
      */
     getTablespaceColor(tablespace) {
-      return TABLESPACE_COLORS[tablespace] || 'default'
+      return TABLESPACE_COLORS[tablespace] || ''
     },
 
     /**
@@ -281,7 +281,7 @@ export default {
      * @returns {string} 标签颜色
      */
     getActionColor(action) {
-      return ACTION_COLORS[action] || 'default'
+      return ACTION_COLORS[action] || ''
     },
 
     /**

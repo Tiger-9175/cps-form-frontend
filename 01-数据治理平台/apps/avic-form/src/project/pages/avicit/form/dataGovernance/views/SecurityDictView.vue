@@ -26,7 +26,7 @@
           </a-tag>
         </template>
         <template slot="enabled" slot-scope="text">
-          <a-tag :color="text === 1 ? 'green' : 'default'">{{ text === 1 ? '启用' : '停用' }}</a-tag>
+          <a-tag :color="text === 1 ? 'green' : ''">{{ text === 1 ? '启用' : '停用' }}</a-tag>
         </template>
         <template slot="action" slot-scope="text, record">
           <a @click="handleEdit(record)">编辑</a>

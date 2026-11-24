@@ -154,7 +154,7 @@ export default {
     },
     // 以下两个方法与父组件保持一致的展示逻辑（也可下沉到公共 util）
     getOperationTypeColor(type) {
-      return OP_TYPE_COLOR[type] || 'default'
+      return OP_TYPE_COLOR[type] || ''
     },
     getOperationTypeText(type) {
       return OP_TYPE_TEXT[type] || type

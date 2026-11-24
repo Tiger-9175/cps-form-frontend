@@ -2251,7 +2251,7 @@ GROUP BY user_id;`,
     },
 
     getOperationTypeColor(type) {
-      return OP_TYPE_COLOR[type] || 'default'
+      return OP_TYPE_COLOR[type] || ''
     }
   },
   beforeDestroy() {

@@ -73,7 +73,7 @@
             bordered
           >
             <template #constraintType="text">
-              <a-tag :color="text === 'P' ? 'blue' : text === 'R' ? 'green' : 'default'">
+              <a-tag :color="text === 'P' ? 'blue' : text === 'R' ? 'green' : ''">
                 {{ text === 'P' ? '主键' : text === 'R' ? '外键' : text === 'U' ? '唯一' : text === 'C' ? '检查' : text }}
               </a-tag>
             </template>

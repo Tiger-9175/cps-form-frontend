@@ -72,7 +72,7 @@
           <a-timeline-item
             v-for="v in versionList"
             :key="v.id"
-            :color="v.isCurrent ? 'blue' : 'gray'"
+            :color="v.isCurrent ? 'blue' : ''"
           >
             <div class="version-item">
               <span class="version-label">v{{ v.versionNo }}</span>
@@ -166,10 +166,10 @@ export default {
       return CATEGORY_MAP[cat] || cat || '-'
     },
     getCategoryColor(cat) {
-      return CATEGORY_COLORS[cat] || 'default'
+      return CATEGORY_COLORS[cat] || ''
     },
     getTypeColor(type) {
-      return TYPE_COLORS[type] || 'default'
+      return TYPE_COLORS[type] || ''
     },
     formatFileSize(bytes) {
       if (!bytes && bytes !== 0) return '-'

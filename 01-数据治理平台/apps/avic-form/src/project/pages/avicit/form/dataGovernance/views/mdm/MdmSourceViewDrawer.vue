@@ -233,3 +233,7 @@ export default {
   }
 }
 </script>
+
+<style lang="less" scoped>
+@import '../mdm-table.less';
+</style>

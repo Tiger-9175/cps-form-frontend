@@ -15,7 +15,7 @@
       <vxe-column field="sampleSize" title="抽样条数" width="80" />
       <vxe-column field="enabled" title="状态" width="70">
         <template #default="{ row }">
-          <a-tag :color="row.enabled ? 'green' : 'default'">{{ row.enabled ? '启用' : '禁用' }}</a-tag>
+          <a-tag :color="row.enabled ? 'green' : ''">{{ row.enabled ? '启用' : '禁用' }}</a-tag>
         </template>
       </vxe-column>
       <vxe-column title="操作" width="160">

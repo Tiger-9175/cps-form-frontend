@@ -94,6 +94,10 @@ export const adminMenuGroups = [
     title: '主数据管理',
     groupIcon: 'database',
     items: [
+      { path: 'mdm-cockpit', title: '主数据驾驶舱', icon: 'bar-chart', component: 'MdmCockpit' },
+      { path: 'mdm-records', title: '主数据记录', icon: 'table', component: 'MdmRecordManage' },
+      { path: 'mdm-source-views', title: '数据采集', icon: 'import', component: 'MdmSourceViewManage' },
+      { path: 'mdm-distribution', title: '主数据分发', icon: 'share-alt', component: 'MdmDistributionManage' },
       { path: 'mdm-dashboard', title: '主数据管理', icon: 'database', component: 'MdmDashboard' }
     ]
   },

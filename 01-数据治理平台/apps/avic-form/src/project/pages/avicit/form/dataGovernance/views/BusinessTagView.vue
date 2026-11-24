@@ -172,7 +172,7 @@ export default {
     },
 
     getTagTypeColor(type) {
-      return TAG_TYPE_MAP[type] ? TAG_TYPE_MAP[type].color : 'default'
+      return TAG_TYPE_MAP[type] ? TAG_TYPE_MAP[type].color : ''
     },
 
     resetForm() {

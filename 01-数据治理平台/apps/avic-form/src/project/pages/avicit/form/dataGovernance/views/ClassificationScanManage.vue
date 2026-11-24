@@ -111,7 +111,7 @@
             <template #default="{ row }">
               <a-tag v-if="row.confirmStatus === 'PENDING'" color="orange">待确认</a-tag>
               <a-tag v-else-if="row.confirmStatus === 'CONFIRMED'" color="green">已确认</a-tag>
-              <a-tag v-else-if="row.confirmStatus === 'IGNORE'" color="default">已忽略</a-tag>
+              <a-tag v-else-if="row.confirmStatus === 'IGNORE'">已忽略</a-tag>
               <a-tag v-else>{{ row.confirmStatus }}</a-tag>
             </template>
           </vxe-column>

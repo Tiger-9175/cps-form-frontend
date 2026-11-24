@@ -229,7 +229,7 @@ export default {
       if (s === 'PENDING') return 'orange'
       if (s === 'APPROVED') return 'blue'
       if (s === 'REJECTED') return 'red'
-      return 'default'
+      return ''
     },
     statusText: function (s) {
       if (s === 'PUBLISHED') return '运行中'

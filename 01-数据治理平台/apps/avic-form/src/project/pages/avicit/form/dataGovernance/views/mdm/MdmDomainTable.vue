@@ -12,7 +12,7 @@
       size="small"
     >
       <template slot="status" slot-scope="text">
-        <a-tag :color="text === 'ENABLED' ? 'green' : 'default'">
+        <a-tag :color="text === 'ENABLED' ? 'green' : ''">
           {{ text === 'ENABLED' ? '启用' : '停用' }}
         </a-tag>
       </template>
@@ -66,7 +66,7 @@ export default {
   },
   methods: {
     securityGradeColor(code) {
-      return GRADE_COLOR_MAP[code] || 'default'
+      return GRADE_COLOR_MAP[code] || ''
     },
     getRecordCount(domainId) {
       return this.recordCountMap[domainId] || 0
@@ -76,6 +76,8 @@ export default {
 </script>
 
 <style lang="less" scoped>
+@import '../mdm-table.less';
+
 .domain-card {
   margin-bottom: 16px;
 }

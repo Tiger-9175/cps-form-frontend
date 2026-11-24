@@ -82,6 +82,7 @@
 
 <script>
 import { mdmService } from '@projectPages/avicit/form/dataGovernance/data/mdmService'
+import { post } from '../utils/request'
 import businessDomainService from '@projectPages/avicit/form/dataGovernance/data/businessDomainService'
 import { itemService } from '@projectPages/avicit/form/dataGovernance/data/standardService'
 import classificationService from '@projectPages/avicit/form/dataGovernance/data/classificationService'
@@ -215,10 +216,16 @@ export default {
         const domainId = this.currentDomain.id || this.currentDomain.ID
         const p = {
           attrCode: form.attrCode, attrName: form.attrName, dataType: form.dataType,
-          dataLength: form.dataLength, enumValues: form.enumValues,
+          // 2026-11-24：实体字段是 length（对应 DATA_LENGTH），此前传 dataLength 被静默丢弃
+          length: form.dataLength, enumValues: form.enumValues,
           isUnique: flags.includes('isUnique') ? 1 : 0,
           isMandatory: flags.includes('isMandatory') ? 1 : 0,
           isKeyAttr: flags.includes('isKeyAttr') ? 1 : 0,
+          // 新增：显示/隐藏、可编辑、校验规则
+          isVisible: flags.includes('isVisible') ? 1 : 0,
+          isEditable: flags.includes('isEditable') ? 1 : 0,
+          validationRule: form.validationRule || '',
+          validationMsg: form.validationMsg || '',
           defaultValue: form.defaultValue, placeholder: form.placeholder, sortOrder: form.sortOrder
         }
         if (this.editingAttribute && this.editingAttribute.attrCode) {
@@ -345,7 +352,7 @@ export default {
       this.securityGradeLoading = true
       try {
         const list = await classificationService.getGradeList()
-        this.securityGradeOptions = (list || []).map(g => ({ gradeCode: g.gradeCode, gradeName: g.gradeName, gradeLevel: g.gradeLevel, color: g.color || 'default' }))
+        this.securityGradeOptions = (list || []).map(g => ({ gradeCode: g.gradeCode, gradeName: g.gradeName, gradeLevel: g.gradeLevel, color: g.color || '' }))
       } catch (e) { this.securityGradeOptions = [] }
       finally { this.securityGradeLoading = false }
     },
@@ -403,6 +410,15 @@ export default {
           } catch (e) { this.$message.warning('主数据域已保存，但导入元数据表字段失败：' + (e.message || '')) }
         } else {
           this.$message.success(isEdit ? '更新成功' : '创建成功')
+        }
+        // 2026-11-24：保存域后同步标签（标签独立表，需域 ID 才能写）
+        const did = (savedDomain && savedDomain.id) || (this.editingDomain && (this.editingDomain.id || this.editingDomain.ID))
+        if (did && form.tagIds) {
+          try {
+            await post('/mdm/domains/' + did + '/tags', { tagIds: form.tagIds, taggedBy: '' })
+          } catch (e) {
+            this.$message.warning('域已保存，但标签保存失败：' + (e.message || ''))
+          }
         }
         this.domainModalVisible = false; this.editingDomain = null; this.loadData()
       } catch (e) { this.$message.error(e.message || '操作失败') }
@@ -521,12 +537,14 @@ export default {
 
     // 工具方法
     statusText(s) { const m = { DRAFT: '草稿', APPROVED: '已审批', EFFECTIVE: '已生效', DEPRECATED: '已作废' }; return m[s] || s },
-    statusColor(s) { const m = { DRAFT: 'default', APPROVED: 'blue', EFFECTIVE: 'green', DEPRECATED: 'red' }; return m[s] || 'default' }
+    statusColor(s) { const m = { DRAFT: '', APPROVED: 'blue', EFFECTIVE: 'green', DEPRECATED: 'red' }; return m[s] || '' }
   }
 }
 </script>
 
 <style lang="less" scoped>
+@import './mdm-table.less';
+
 @import '../styles/variables.less';
 
 .mdm-dashboard-view { padding: @space-lg; height: 100%; overflow-y: auto; }

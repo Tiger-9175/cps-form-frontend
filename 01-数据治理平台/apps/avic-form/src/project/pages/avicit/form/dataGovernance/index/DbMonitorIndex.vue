@@ -319,7 +319,7 @@
           </div>
           <!-- 内容区域：动态组件渲染（V4.1：keep-alive 缓存视图切换） -->
           <div class="platform-content">
-            <keep-alive :max="20" :exclude="['MdmDashboard', 'LineageAnalysisView', 'DataFlowMapView']">
+            <keep-alive :max="20" :exclude="['MdmDashboard', 'MdmCockpit', 'LineageAnalysisView', 'DataFlowMapView']">
               <component :is="businessCurrentComponent" v-if="businessCurrentComponent" :page-params="businessPageParams" @navigate="handleBusinessNavigate" />
             </keep-alive>
           </div>
@@ -430,6 +430,10 @@ const AsyncConceptModelDesigner = () => import('../views/ConceptModelDesigner.vu
 const AsyncLogicalModelDesigner = () => import('../views/LogicalModelDesigner.vue')
 // V5.1：MDM 主数据管理
 const AsyncMdmDashboardView = () => import('../views/MdmDashboard.vue')
+const AsyncMdmCockpitView = () => import('../views/MdmCockpit.vue')
+const AsyncMdmRecordManageView = () => import('../views/MdmRecordManage.vue')
+const AsyncMdmSourceViewManageView = () => import('../views/MdmSourceViewManage.vue')
+const AsyncMdmDistributionManageView = () => import('../views/MdmDistributionManage.vue')
 // V5.3：文档管理（非结构化数据治理）
 const AsyncDocumentManageView = () => import('../views/DocumentManageView.vue')
 // V5.2：质量门禁
@@ -547,6 +551,10 @@ const COMPONENT_MAP = {
   LogicalModelDesigner: AsyncLogicalModelDesigner,
   // V5.1：MDM 主数据管理
   MdmDashboard: AsyncMdmDashboardView,
+  MdmCockpit: AsyncMdmCockpitView,
+  MdmRecordManage: AsyncMdmRecordManageView,
+  MdmSourceViewManage: AsyncMdmSourceViewManageView,
+  MdmDistributionManage: AsyncMdmDistributionManageView,
   // ===== V5.4 Phase2 新增 =====
   DataSourceConfigView: AsyncDataSourceConfigView,
   EtlPipelineView: AsyncEtlPipelineView,

@@ -595,7 +595,7 @@ export default {
     },
 
     getRelationTypeColor(type) {
-      return RELATION_TYPE_COLORS[type] || 'default'
+      return RELATION_TYPE_COLORS[type] || ''
     },
 
     getConfidenceColor(confidence) {
@@ -605,7 +605,7 @@ export default {
     },
 
     getChangeTypeColor(type) {
-      return CHANGE_TYPE_COLORS[type] || 'default'
+      return CHANGE_TYPE_COLORS[type] || ''
     },
 
     getChangeTypeText(type) {
@@ -613,7 +613,7 @@ export default {
     },
 
     getPredictStatusColor(status) {
-      return PREDICT_STATUS_COLORS[status] || 'default'
+      return PREDICT_STATUS_COLORS[status] || ''
     },
 
     getPredictStatusText(status) {

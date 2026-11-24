@@ -317,7 +317,7 @@ export default {
       if (priority <= 2) return 'orange'
       if (priority <= 3) return 'gold'
       if (priority <= 4) return 'blue'
-      return 'default'
+      return ''
     },
     /**
      * 获取规则类型标签

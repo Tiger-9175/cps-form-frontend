@@ -275,7 +275,7 @@ export default {
     statusBadge(status) {
       if (status === '已发布') return 'success'
       if (status === '草稿') return 'processing'
-      return 'default'
+      return ''
     },
     handleDomainSelect(keys) {
       if (keys && keys.length > 0) {

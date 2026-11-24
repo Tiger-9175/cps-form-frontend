@@ -21,7 +21,7 @@
             <span v-if="record.lastRunStatus">
               <a-tag v-if="record.lastRunStatus === 'SUCCESS'" color="green">{{ statusText(record.lastRunStatus) }}</a-tag>
               <a-tag v-else-if="record.lastRunStatus === 'FAILED'" color="red">{{ statusText(record.lastRunStatus) }}</a-tag>
-              <a-tag v-else color="default">{{ statusText(record.lastRunStatus) }}</a-tag>
+              <a-tag v-else>{{ statusText(record.lastRunStatus) }}</a-tag>
             </span>
             <span v-else>-</span>
           </template>
@@ -153,8 +153,8 @@
             <a-tag v-if="selectedLog.gateStatus === 'BLOCK'" color="red">BLOCK 门禁拦截</a-tag>
             <a-tag v-else-if="selectedLog.gateStatus === 'WARN'" color="orange">WARN 门禁告警</a-tag>
             <a-tag v-else-if="selectedLog.gateStatus === 'PASS'" color="green">PASS 门禁通过</a-tag>
-            <a-tag v-else-if="selectedLog.gateStatus === 'SKIP'" color="default">SKIP 门禁跳过</a-tag>
-            <a-tag v-else color="default">NONE 未配置</a-tag>
+            <a-tag v-else-if="selectedLog.gateStatus === 'SKIP'">SKIP 门禁跳过</a-tag>
+            <a-tag v-else>NONE 未配置</a-tag>
           </a-descriptions-item>
           <a-descriptions-item label="门禁汇总" :span="2">{{ selectedLog.gateSummary || '-' }}</a-descriptions-item>
         </a-descriptions>
@@ -328,8 +328,8 @@ export default {
           BLOCK: { color: 'red', text: '门禁拦截（BLOCK）' },
           WARN: { color: 'orange', text: '门禁告警（WARN）' },
           PASS: { color: 'green', text: '门禁通过（PASS）' },
-          SKIP: { color: 'default', text: '门禁跳过（SKIP）' },
-          NONE: { color: 'default', text: '未配置目标表（NONE）' }
+          SKIP: { color: '', text: '门禁跳过（SKIP）' },
+          NONE: { color: '', text: '未配置目标表（NONE）' }
         }
         const g = gateMap[gate] || gateMap.NONE
         this.$message.success({ content: `执行完成：${g.text}${d.gateSummary ? '，' + d.gateSummary : ''}`, key: 'execute', duration: 5 })

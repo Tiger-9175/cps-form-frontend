@@ -172,7 +172,7 @@
                               size="small"
                             >{{ b.ITEM_NAME }}</a-tag>
                           </template>
-                          <a-tag v-else-if="record.anchorBindings" color="default" size="small">未绑标准</a-tag>
+                          <a-tag v-else-if="record.anchorBindings" size="small">未绑标准</a-tag>
                         </div>
                       </template>
                     </a-table-column>

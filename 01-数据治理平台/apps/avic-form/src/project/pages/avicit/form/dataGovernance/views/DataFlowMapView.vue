@@ -262,12 +262,15 @@ export default {
         if (respData.errorDesc) return respData.errorDesc
         if (respData.message) return respData.message
       }
-      // 2) 超时：返回中文说明，并保留超时秒数作为可诊断信息
-      if (reason.code === 'ECONNABORTED' || /timeout/i.test(reason.message || '')) {
-        const m = /timeout of (\d+)\s*ms/i.exec(reason.message || '')
+      // 2) 超时：request.js 已把 message 转成中文、原始文案存进 rawMessage，
+      //    这里优先从 rawMessage 解析秒数（可诊断），解析不到再复用已转好的中文文案。
+      const rawMsg = reason.rawMessage || reason.message || ''
+      if (reason.code === 'ECONNABORTED' || /timeout/i.test(rawMsg)) {
+        const m = /timeout of (\d+)\s*ms/i.exec(rawMsg)
         if (m) {
           return '请求超时（' + Math.round(Number(m[1]) / 1000) + ' 秒内服务端未返回），可能是数据量过大，请稍后重试'
         }
+        if (reason.rawMessage && reason.message) return reason.message
         return '请求超时，服务端未在时限内返回（可能是数据量过大，请稍后重试）'
       }
       // 3) 业务失败 reject 的响应体结构（success===false / 0）

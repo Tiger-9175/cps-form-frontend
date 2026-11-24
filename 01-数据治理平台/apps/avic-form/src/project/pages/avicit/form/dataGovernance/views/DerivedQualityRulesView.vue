@@ -246,7 +246,7 @@ export default {
       return RULE_TYPE_LABELS[type] || type
     },
     typeColor(type) {
-      return TYPE_COLORS[type] || 'default'
+      return TYPE_COLORS[type] || ''
     },
     severityColor(severity) {
       if (severity === 'HIGH') return 'red'

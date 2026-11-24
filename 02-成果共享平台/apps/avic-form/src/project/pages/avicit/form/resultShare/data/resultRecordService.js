@@ -9,6 +9,70 @@ const RECORD_URL = '/result-record/'
 const QUERY_URL = '/result-query/'
 const LOG_URL = '/result-operation-log/'
 
+/**
+ * 校验二进制响应确实是 xlsx，并把后端的错误信封转成可提示异常。
+ *
+ * ★ 后端用 HttpServletResponse 直接写流；出错时由全局异常处理器返回 JSON，
+ *   但 axios 设了 responseType='blob'，收到的仍然是一个 Blob —— 不判断就会把
+ *   一段 JSON 当成 Excel 存盘（或存成 0 字节空文件），用户看到的是
+ *   "下载了但打不开"，比直接报错更难排查。
+ */
+async function ensureXlsxBlob(res, fallbackMsg) {
+  const blob = res instanceof Blob ? res : (res && res.data)
+  if (!blob) {
+    const err = new Error(fallbackMsg + '：未收到文件流')
+    err.__rsBiz = true
+    throw err
+  }
+  if (blob.type && blob.type.indexOf('json') !== -1) {
+    let msg = fallbackMsg
+    try {
+      const j = JSON.parse(await blob.text())
+      msg = j.errorDesc || j.message || msg
+    } catch (e) { /* 保持默认文案 */ }
+    const err = new Error(msg)
+    err.__rsBiz = true
+    throw err
+  }
+  if (!blob.size) {
+    const err = new Error(fallbackMsg + '：文件内容为空，请检查后端日志或反向代理配置')
+    err.__rsBiz = true
+    throw err
+  }
+  return blob
+}
+
+/**
+ * 触发浏览器下载（<a download> + blob）。
+ *
+ * ★ 三处兼容性处理（内网部署时踩过）：
+ *   1) 不能立即 revokeObjectURL —— 部分浏览器（旧版 Chromium、受管控的国产内核）
+ *      会把刚开始的下载中断，现象就是"点了没反应"；这里延迟 3 秒释放。
+ *   2) 微前端 / iframe 场景下 a.download 可能被宿主拦截，失败后退化为 window.open，
+ *      让浏览器走原生下载流程。
+ *   3) 锚点必须挂到 body 上再点击，某些内核要求元素在文档流内。
+ */
+function saveBlob(blob, fileName) {
+  const url = window.URL.createObjectURL(blob)
+  let clicked = false
+  try {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.style.display = 'none'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    clicked = true
+  } catch (e) {
+    clicked = false
+  }
+  if (!clicked) {
+    window.open(url, '_blank')
+  }
+  setTimeout(function () { window.URL.revokeObjectURL(url) }, 3000)
+}
+
 export default {
   /**
    * ★ 动态列表（核心接口）
@@ -99,15 +163,8 @@ export default {
   /** 导出（P1-04，xlsx 流） */
   async exportRecords(payload) {
     const res = await postBlob(RECORD_URL + 'export', this._toBackendQuery(payload), { timeout: 60000 })
-    const blob = res instanceof Blob ? res : res.data
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = '成果数据.xlsx'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    window.URL.revokeObjectURL(url)
+    const blob = await ensureXlsxBlob(res, '导出失败')
+    saveBlob(blob, '成果数据.xlsx')
     return true
   },
 
@@ -117,26 +174,9 @@ export default {
    */
   async downloadImportTemplate(categoryId) {
     const res = await get(RECORD_URL + 'import-template', { categoryId }, { responseType: 'blob', timeout: 60000 })
-    const blob = res instanceof Blob ? res : res.data
     // 后端整体拒绝（分类不存在/无字段等）经平台包装返回 JSON blob，识别并转为可提示错误
-    if (blob && blob.type && blob.type.indexOf('json') !== -1) {
-      let msg = '模板下载失败'
-      try {
-        const j = JSON.parse(await blob.text())
-        msg = j.errorDesc || j.message || msg
-      } catch (e) { /* 保持默认文案 */ }
-      const err = new Error(msg)
-      err.__rsBiz = true
-      throw err
-    }
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = '成果导入模板.xlsx'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    window.URL.revokeObjectURL(url)
+    const blob = await ensureXlsxBlob(res, '模板下载失败')
+    saveBlob(blob, '成果导入模板.xlsx')
     return true
   },
 

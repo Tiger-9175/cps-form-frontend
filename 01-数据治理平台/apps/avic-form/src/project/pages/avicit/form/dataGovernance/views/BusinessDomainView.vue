@@ -1159,11 +1159,11 @@ export default {
      * 获取安全级别颜色
      */
     getSecurityLevelColor(level) {
-      if (!level) return 'default'
+      if (!level) return ''
       if (level.indexOf('L1') === 0) return 'green'
       if (level.indexOf('L2') === 0) return 'orange'
       if (level.indexOf('L3') === 0) return 'red'
-      return 'default'
+      return ''
     },
     // ====== 节点类型/轨道类型辅助函数 ======
     getNodeTypeLabel(nodeType) {

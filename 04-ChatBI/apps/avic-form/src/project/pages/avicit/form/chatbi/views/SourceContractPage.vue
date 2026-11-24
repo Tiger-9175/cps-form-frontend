@@ -11,6 +11,15 @@
       </div>
     </div>
 
+    <a-alert
+      v-if="coverage.total"
+      type="warning"
+      show-icon
+      style="margin-bottom: 12px"
+      :message="`可信完整 ${coverage.complete}/${coverage.total}，缺 Owner ${coverage.missingOwner}，缺时效 ${coverage.missingFreshness}`"
+      description="补齐 Owner 和时效后，结果卡的可信信息才会完整。"
+    />
+
     <a-table
       :columns="columns"
       :data-source="rows"
@@ -27,9 +36,18 @@
       <template slot="status" slot-scope="text">
         <a-tag :color="text === 'VALID' ? 'green' : text === 'INVALID' ? 'red' : 'default'">{{ text || 'DRAFT' }}</a-tag>
       </template>
+      <template slot="recall" slot-scope="text, record">
+        <a-tooltip :title="capabilityOf(record).reason || '可进入召回'">
+          <a-tag :color="capabilityOf(record).executable === false ? 'red' : 'green'">
+            {{ capabilityOf(record).executable === false ? '不可召回' : '可召回' }}
+          </a-tag>
+        </a-tooltip>
+      </template>
       <template slot="actions" slot-scope="text, record">
         <a class="op-link" @click="validate(record)">校验</a>
         <a-divider type="vertical" />
+        <a v-if="record.sourceType === 'API'" class="op-link" @click="testContract(record)">测试</a>
+        <a-divider v-if="record.sourceType === 'API'" type="vertical" />
         <a class="op-link" @click="showDataset(record)">数据集</a>
         <a-divider type="vertical" />
         <a class="op-link" @click="openEdit(record)">编辑</a>
@@ -101,7 +119,10 @@ import {
   deleteSourceContract,
   syncSourceContracts,
   validateSourceContract,
-  fetchSourceDataset
+  fetchSourceDataset,
+  fetchMetricCapabilities,
+  fetchTrustCoverage,
+  runApiContractTest
 } from '../data/chatbiSourceContractService'
 
 const blank = () => ({
@@ -133,6 +154,8 @@ export default {
       syncing: false,
       saving: false,
       rows: [],
+      capabilityMap: {},
+      coverage: { total: 0, complete: 0, missingOwner: 0, missingFreshness: 0 },
       drawerVisible: false,
       datasetVisible: false,
       datasetText: '',
@@ -143,6 +166,7 @@ export default {
         { title: '时效', dataIndex: 'freshness', key: 'freshness', width: 100 },
         { title: '行数上限', dataIndex: 'maxRows', key: 'maxRows', width: 90 },
         { title: '状态', dataIndex: 'status', key: 'status', width: 90, scopedSlots: { customRender: 'status' } },
+        { title: '召回能力', key: 'recall', width: 100, scopedSlots: { customRender: 'recall' } },
         { title: '操作', key: 'actions', width: 220, scopedSlots: { customRender: 'actions' } }
       ]
     }
@@ -154,12 +178,24 @@ export default {
     async load() {
       this.loading = true
       try {
-        this.rows = await fetchSourceContracts()
+        const [rows, capabilities, coverage] = await Promise.all([
+          fetchSourceContracts(),
+          fetchMetricCapabilities(),
+          fetchTrustCoverage()
+        ])
+        this.rows = rows
+        this.coverage = coverage
+        const map = {}
+        capabilities.forEach(c => { map[c.metricCode] = c })
+        this.capabilityMap = map
       } catch (e) {
         this.$message.error('契约加载失败: ' + e.message)
       } finally {
         this.loading = false
       }
+    },
+    capabilityOf(record) {
+      return this.capabilityMap[record.sourceRef] || { executable: false, reason: '暂无能力信息' }
     },
     openCreate() {
       this.form = blank()
@@ -190,6 +226,18 @@ export default {
         await this.load()
       } catch (e) {
         this.$message.error('校验失败: ' + e.message)
+      }
+    },
+    async testContract(record) {
+      try {
+        const data = await runApiContractTest(record.id)
+        if (data.status === 'PASS') {
+          this.$message.success('契约测试通过')
+        } else {
+          this.$message.warning(`${data.status || 'FAIL'}：${data.message || '契约与返回不一致'}`)
+        }
+      } catch (e) {
+        this.$message.error('契约测试失败: ' + e.message)
       }
     },
     async showDataset(record) {

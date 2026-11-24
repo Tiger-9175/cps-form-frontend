@@ -355,7 +355,7 @@
             @change="handleOwnerTableChange"
           >
             <template slot="ownerEnabled" slot-scope="text">
-              <a-tag :color="text === 1 ? 'green' : 'default'">{{ text === 1 ? '启用' : '停用' }}</a-tag>
+              <a-tag :color="text === 1 ? 'green' : ''">{{ text === 1 ? '启用' : '停用' }}</a-tag>
             </template>
             <template slot="ownerAction" slot-scope="text, record">
               <a-button size="small" type="primary" @click="openOwnerEdit(record)">编辑</a-button>
@@ -687,10 +687,10 @@ export default {
 
       // ===== 静态说明 =====
       fixModes: [
-        { level: 'L0', title: '自动整改（已关闭）', color: 'default', scope: '改由人工处置', points: ['平台不自动回填责任人', '平台不自动推进状态', '责任人在「责任人映射」维护', '问题状态在问题明细人工处置'] },
+        { level: 'L0', title: '自动整改（已关闭）', color: '', scope: '改由人工处置', points: ['平台不自动回填责任人', '平台不自动推进状态', '责任人在「责任人映射」维护', '问题状态在问题明细人工处置'] },
         { level: 'L1', title: '脚本待审', color: 'orange', scope: 'DDL 结构变更', points: ['生成建索引/建外键脚本', 'DBA 审批后执行', '锁表风险人工把关', '执行结果可追溯'] },
         { level: 'L2', title: '工单派发', color: 'blue', scope: '需业务语义判断', points: ['空值率超标', '唯一性冲突', '值域越界', '按责任人派单并限期反馈'] },
-        { level: 'L3', title: '仅告警', color: 'default', scope: '趋势类，不强制整改', points: ['量级突变', '分布漂移', '记录并通知', '观察趋势为主'] }
+        { level: 'L3', title: '仅告警', color: '', scope: '趋势类，不强制整改', points: ['量级突变', '分布漂移', '记录并通知', '观察趋势为主'] }
       ]
     }
   },

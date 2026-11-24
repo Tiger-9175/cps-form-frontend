@@ -163,7 +163,7 @@
                 :stroke-color="d.covered ? '#2563EB' : '#CBD5E1'"
               />
               <span class="status-dist__count">{{ d.issueCount }}</span>
-              <a-tag :color="d.covered ? 'green' : 'default'" style="margin-left: 6px; margin-right: 0;">
+              <a-tag :color="d.covered ? 'green' : ''" style="margin-left: 6px; margin-right: 0;">
                 {{ d.covered ? '已覆盖' : '未覆盖' }}
               </a-tag>
             </div>

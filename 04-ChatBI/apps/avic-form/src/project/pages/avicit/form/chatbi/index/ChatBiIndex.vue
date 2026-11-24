@@ -115,6 +115,7 @@ const AsyncSubscriptionPage = () => import('../views/SubscriptionPage.vue')
 const AsyncBoardSharePage = () => import('../views/BoardSharePage.vue')
 const AsyncLearningPage = () => import('../views/LearningPage.vue')
 const AsyncSourceContractPage = () => import('../views/SourceContractPage.vue')
+const AsyncBenchmarkPage = () => import('../views/BenchmarkPage.vue')
 const AsyncOverviewPage = () => import('../views/OverviewPage.vue')
 const AsyncAuditPage = () => import('../views/AuditPage.vue')
 const AsyncMetricPage = () => import('../views/MetricPage.vue')
@@ -133,6 +134,7 @@ const COMPONENT_MAP = {
   SubscriptionPage: AsyncSubscriptionPage,
   LearningPage: AsyncLearningPage,
   SourceContractPage: AsyncSourceContractPage,
+  BenchmarkPage: AsyncBenchmarkPage,
   OverviewPage: AsyncOverviewPage,
   AuditPage: AsyncAuditPage,
   MetricPage: AsyncMetricPage,

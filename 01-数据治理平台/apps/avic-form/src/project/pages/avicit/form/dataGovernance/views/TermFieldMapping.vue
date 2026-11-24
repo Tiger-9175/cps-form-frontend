@@ -115,7 +115,7 @@
             >
               <template slot="mapStatus" slot-scope="text, record">
                 <a-tag v-if="record.mapped" color="green">已映射</a-tag>
-                <a-tag v-else color="default">未映射</a-tag>
+                <a-tag v-else>未映射</a-tag>
               </template>
             </a-table>
           </template>

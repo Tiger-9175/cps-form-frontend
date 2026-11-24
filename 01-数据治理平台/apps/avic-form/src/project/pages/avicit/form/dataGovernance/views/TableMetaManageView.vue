@@ -489,7 +489,7 @@ export default {
         'DWS': 'purple',
         'ADS': 'gold'
       }
-      return colorMap[layer] || 'default'
+      return colorMap[layer] || ''
     },
 
     /**
@@ -502,7 +502,7 @@ export default {
         'PUBLIC_DATA': 'green',
         'LEGAL_CONTROL': 'red'
       }
-      return colorMap[category] || 'default'
+      return colorMap[category] || ''
     },
 
     /**

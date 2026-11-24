@@ -49,6 +49,25 @@
           </a-select-option>
         </a-select>
       </a-form-model-item>
+      <!-- 2026-11-24：标签复用【配置与字典 → 标签体系】，一个域可打多个 -->
+      <a-form-model-item label="标签">
+        <a-select
+          v-model="localForm.tagIds"
+          mode="multiple"
+          placeholder="选择标签（可多选）"
+          allowClear
+          show-search
+          option-filter-prop="children"
+          :loading="tagLoading"
+          style="width: 100%"
+        >
+          <a-select-option v-for="t in tagOptions" :key="t.id" :value="t.id">
+            <a-tag :color="t.color" style="margin-right: 4px">{{ t.name }}</a-tag>
+            <span style="color: #bfbfbf; font-size: 12px">{{ t.type }}</span>
+          </a-select-option>
+        </a-select>
+        <div class="dm-hint">标签来自「配置与字典 → 标签体系」，若选项为空请先去那里维护</div>
+      </a-form-model-item>
       <a-form-model-item label="描述">
         <a-textarea v-model="localForm.description" :rows="3" placeholder="域用途描述" />
       </a-form-model-item>
@@ -95,11 +114,14 @@
 </template>
 
 <script>
+import { get, post } from '../../utils/request'
+
 const EMPTY_FORM = {
   domainCode: '', domainName: '', description: '', icon: '', sortOrder: 0, status: 'ENABLED',
   businessDomainCode: undefined, businessDomainName: '',
   securityGradeCode: undefined, securityGradeName: '',
-  metaTableId: null, assetCatalogId: null, assetCatalogName: ''
+  metaTableId: null, assetCatalogId: null, assetCatalogName: '',
+  tagIds: []
 }
 
 export default {
@@ -118,8 +140,13 @@ export default {
   },
   data() {
     return {
-      localForm: { ...EMPTY_FORM }
+      localForm: { ...EMPTY_FORM },
+      tagOptions: [],
+      tagLoading: false
     }
+  },
+  created() {
+    this.loadTagOptions()
   },
   computed: {
     isEdit() {
@@ -144,7 +171,13 @@ export default {
             securityGradeName: val.securityGradeName || '',
             metaTableId: val.metaTableId || null,
             assetCatalogId: val.assetCatalogId || null,
-            assetCatalogName: val.assetCatalogName || ''
+            assetCatalogName: val.assetCatalogName || '',
+            tagIds: []
+          }
+          // 编辑态：拉取该域已打的标签回填
+          const id = val.id || val.ID
+          if (id) {
+            this.loadDomainTags(id)
           }
         } else {
           this.localForm = { ...EMPTY_FORM }
@@ -153,6 +186,26 @@ export default {
     }
   },
   methods: {
+    async loadTagOptions() {
+      this.tagLoading = true
+      try {
+        const res = await get('/mdm/tags/available')
+        this.tagOptions = (res && res.data) || []
+      } catch (e) {
+        this.tagOptions = []
+      } finally {
+        this.tagLoading = false
+      }
+    },
+    async loadDomainTags(domainId) {
+      try {
+        const res = await get('/mdm/domains/' + domainId + '/tags')
+        const list = (res && res.data) || []
+        this.localForm.tagIds = list.map(x => x.tagId)
+      } catch (e) {
+        this.localForm.tagIds = []
+      }
+    },
     onBusinessDomainChange(value) {
       let name = ''
       const find = (nodes) => {
@@ -179,3 +232,12 @@ export default {
   }
 }
 </script>
+
+<style lang="less" scoped>
+.dm-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #bfbfbf;
+  line-height: 1.6;
+}
+</style>

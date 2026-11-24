@@ -40,7 +40,7 @@
               {{ record.ttlDays >= 99999 ? '永久' : record.ttlDays + ' 天' }}
             </template>
             <template slot="enabled" slot-scope="text">
-              <a-tag :color="text === 1 ? 'green' : 'default'">
+              <a-tag :color="text === 1 ? 'green' : ''">
                 {{ text === 1 ? '启用' : '禁用' }}
               </a-tag>
             </template>
@@ -105,7 +105,7 @@
               <a-tag :color="getRuleTypeColor(text)">{{ getRuleTypeLabel(text) }}</a-tag>
             </template>
             <template slot="enabled" slot-scope="text">
-              <a-tag :color="text === 1 ? 'green' : 'default'">
+              <a-tag :color="text === 1 ? 'green' : ''">
                 {{ text === 1 ? '启用' : '禁用' }}
               </a-tag>
             </template>
@@ -203,7 +203,7 @@
               <span class="condition-text">{{ record.ruleOperator }} {{ record.ruleThreshold }}</span>
             </template>
             <template slot="enabled" slot-scope="text">
-              <a-tag :color="text === 1 ? 'green' : 'default'">
+              <a-tag :color="text === 1 ? 'green' : ''">
                 {{ text === 1 ? '启用' : '禁用' }}
               </a-tag>
             </template>

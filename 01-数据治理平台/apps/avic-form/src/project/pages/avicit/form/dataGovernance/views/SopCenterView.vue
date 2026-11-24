@@ -447,7 +447,7 @@ export default {
     },
     getDomainColor(value) {
       const d = this.domains.find(d => d.value === value)
-      return d ? d.color : 'default'
+      return d ? d.color : ''
     },
     getModuleLabel(key) {
       return MODULE_LABELS[key] || key

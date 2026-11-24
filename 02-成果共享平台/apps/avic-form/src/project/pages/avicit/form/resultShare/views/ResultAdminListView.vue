@@ -611,7 +611,8 @@ export default {
     async downloadTemplate() {
       try {
         await resultRecordService.downloadImportTemplate(this.selectedKey)
-        this.$message.success('模板已下载，请勿增删列后填写')
+        // ★ 浏览器若拦截了下载，代码是感知不到的，文案要给用户可自查的提示
+        this.$message.success('模板已开始下载；若未出现文件，请检查浏览器是否拦截了下载', 6)
       } catch (e) {
         if (e && e.__rsBiz) this.$message.error(e.message)
       }

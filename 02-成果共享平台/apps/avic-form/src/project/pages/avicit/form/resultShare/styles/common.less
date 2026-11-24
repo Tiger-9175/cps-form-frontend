@@ -377,3 +377,44 @@
   .mb-md { margin-bottom: @space-md; }
   .mb-lg { margin-bottom: @space-lg; }
 }
+
+/* ============================================================
+   弹层层级兜底（2026-11-20）
+   ------------------------------------------------------------
+   ★ 必须是「非 .rs-scope 包裹」的全局规则：antdv 的弹层挂到 body 后
+     不在模块容器内，写进 .rs-scope 的规则对它无效。
+
+   背景：内网平台外壳存在 z-index 高于 antd 默认 1030 的容器，
+        （侧边栏 100、平台头部等），弹层会被压在下面。
+   层级规划（保持 antd 的相对顺序，只是整体上移）：
+        模态 / 抽屉   2000
+        下拉 / 气泡卡 2050
+        tooltip      2060
+        全局提示     2070
+   ============================================================ */
+.ant-modal-mask,
+.ant-modal-wrap,
+.ant-drawer-mask,
+.ant-drawer-content-wrapper {
+  z-index: 2000;
+}
+
+.ant-dropdown,
+.ant-select-dropdown,
+.ant-popover,
+.ant-picker-dropdown,
+.ant-calendar-picker-container,
+.ant-time-picker-panel,
+.ant-cascader-menus,
+.ant-menu-submenu-popup {
+  z-index: 2050 !important;
+}
+
+.ant-tooltip {
+  z-index: 2060 !important;
+}
+
+.ant-message,
+.ant-notification {
+  z-index: 2070 !important;
+}

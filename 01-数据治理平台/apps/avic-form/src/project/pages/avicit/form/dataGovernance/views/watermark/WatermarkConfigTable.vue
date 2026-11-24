@@ -76,7 +76,7 @@ export default {
       return map[type] || type
     },
     getExpireColor(days) {
-      if (!days) return 'default'
+      if (!days) return ''
       if (days <= 7) return 'red'
       if (days <= 30) return 'orange'
       return 'green'

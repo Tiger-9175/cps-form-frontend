@@ -1727,10 +1727,10 @@ export default {
       const colors = { 'FLIGHT_DATA': '#1890ff', 'ENGINE_DATA': '#fa8c16', 'MAINT_DATA': '#52c41a', 'QUALITY_DATA': '#722ed1', 'TRAIN_DATA': '#eb2f96', 'FINANCE_DATA': '#f5222d', 'HR_DATA': '#13c2c2' }
       return colors[ts] || '#1890ff'
     },
-    getLayerColor(l) { return { 'ODS': 'blue', 'DWD': 'cyan', 'DWS': 'purple', 'DIM': 'geekblue', 'ADS': 'gold' }[l] || 'default' },
+    getLayerColor(l) { return { 'ODS': 'blue', 'DWD': 'cyan', 'DWS': 'purple', 'DIM': 'geekblue', 'ADS': 'gold' }[l] || '' },
     getLayerName(l) { return { 'ODS': '贴源层', 'DWD': '明细事实层', 'DWS': '公共汇总层', 'DIM': '维度层', 'ADS': '应用层' }[l] || l },
     getSecurityCategoryName(c) { return { 'PERSONAL_INFO': '个人信息类', 'ORG_BUSINESS': '组织经营类', 'PUBLIC_DATA': '公共数据类', 'LEGAL_CONTROL': '法定管控类' }[c] || c },
-    getSecColor(c) { return { 'PERSONAL_INFO': 'orange', 'ORG_BUSINESS': 'blue', 'PUBLIC_DATA': 'green', 'LEGAL_CONTROL': 'red' }[c] || 'default' },
+    getSecColor(c) { return { 'PERSONAL_INFO': 'orange', 'ORG_BUSINESS': 'blue', 'PUBLIC_DATA': 'green', 'LEGAL_CONTROL': 'red' }[c] || '' },
     getChipBg(i) { return ['#E6F7FF', '#F6FFED', '#FFF7E6', '#FFF0F6', '#F9F0FF', '#E6FFFB'][i % 6] },
     getChipColor(i) { return ['#1890ff', '#52c41a', '#fa8c16', '#eb2f96', '#722ed1', '#13c2c2'][i % 6] },
     formatDataType(dataType, dataLength) {

@@ -124,7 +124,7 @@
               <a-tag :color="text === '是' ? 'green' : 'orange'">{{ text }}</a-tag>
             </template>
             <template slot="anchorKey" slot-scope="text, record">
-              <a-tag :color="record.anchorRegistered ? 'green' : 'default'">{{ record.anchorRegistered ? '已登记' : '未登记' }}</a-tag>
+              <a-tag :color="record.anchorRegistered ? 'green' : ''">{{ record.anchorRegistered ? '已登记' : '未登记' }}</a-tag>
               <span v-if="record.anchorKey" class="anchor-key-text" :title="record.anchorKey">{{ record.anchorKey }}</span>
             </template>
           </a-table>
@@ -157,7 +157,7 @@
                   <span class="anchor-key-text">{{ selectedAnchorRecord.anchorKey || '--' }}</span>
                 </a-descriptions-item>
                 <a-descriptions-item label="登记状态">
-                  <a-tag :color="selectedAnchorRecord.anchorRegistered ? 'green' : 'default'">{{ selectedAnchorRecord.anchorRegistered ? '已登记' : '未登记' }}</a-tag>
+                  <a-tag :color="selectedAnchorRecord.anchorRegistered ? 'green' : ''">{{ selectedAnchorRecord.anchorRegistered ? '已登记' : '未登记' }}</a-tag>
                 </a-descriptions-item>
                 <a-descriptions-item label="关联数据元">
                   <span v-if="selectedAnchorRecord.elementId">{{ selectedAnchorRecord.elementId }} · {{ selectedAnchorRecord.elementName }}</span>
@@ -302,7 +302,7 @@
               row-key="id"
             >
               <template slot="status" slot-scope="text">
-                <a-tag :color="text === 'ACTIVE' ? 'green' : 'default'">
+                <a-tag :color="text === 'ACTIVE' ? 'green' : ''">
                   {{ text === 'ACTIVE' ? '已启用' : '已禁用' }}
                 </a-tag>
               </template>
@@ -732,11 +732,11 @@ export default {
      * 获取安全级别对应的颜色
      */
     getSecurityLevelColor(level) {
-      if (!level) return 'default'
+      if (!level) return ''
       if (level.includes('L1')) return 'green'
       if (level.includes('L2')) return 'orange'
       if (level.includes('L3')) return 'red'
-      return 'default'
+      return ''
     },
 
     /**

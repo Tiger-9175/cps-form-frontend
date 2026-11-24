@@ -557,11 +557,11 @@ export default {
      * @returns {string} 标签颜色
      */
     getSecurityLevelColor(level) {
-      if (!level) return 'default'
+      if (!level) return ''
       if (level.includes('L1')) return 'green'
       if (level.includes('L2')) return 'orange'
       if (level.includes('L3')) return 'red'
-      return 'default'
+      return ''
     },
     /**
      * 加载业务指标列表
@@ -585,7 +585,7 @@ export default {
         '时效': 'orange',
         '完整性': 'green'
       }
-      return colorMap[type] || 'default'
+      return colorMap[type] || ''
     },
 
     /**

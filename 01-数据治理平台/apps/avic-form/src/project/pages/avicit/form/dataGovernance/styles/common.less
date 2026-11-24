@@ -326,6 +326,29 @@
       color: @accent-cyan;
     }
 
+    /**
+     * ⚠ 中性态 tag 不能靠样式修，只能靠「不传 color」。
+     *
+     * <p>2026-11-24 踩过的坑：原先这里曾补过 `.ant-tag-default` 样式想让
+     * {@code <a-tag color="default">草稿</a-tag>} 显示成灰底，实际完全无效 ——
+     * antd 1.7.8 的 Tag 组件类名逻辑是：</p>
+     * <pre>
+     * [prefixCls + '-' + color]:      isPresetColor      // default 非预设色 → false
+     * [prefixCls + '-has-color']:     color &amp;&amp; !isPresetColor  // → true
+     * style.backgroundColor:          color &amp;&amp; !isPresetColor ? color : undefined
+     * </pre>
+     * <p>即 `color="default"` 得到的是 `.ant-tag-has-color`（**不存在 .ant-tag-default 类**），
+     * 而 `.ant-tag-has-color` 的官方样式是
+     * {@code border-color: transparent; color: #fff;}，
+     * 同时内联 {@code background-color: default} 属非法值被浏览器忽略 ——
+     * 最终 = 透明背景 + 白字，在白色表格里就是「白底白字」。</p>
+     *
+     * <p><b>结论</b>：需要中性态时写 {@code <a-tag>草稿</a-tag>}（不传 color），
+     * 或让颜色方法返回空串，即可回落到 antd 基础的 `.ant-tag`
+     * （浅灰底 #fafafa + 灰边 #d9d9d9 + 深色字 rgba(0,0,0,.65)）。
+     * 已按此规则清理全模块 28 处用法。不要再新增 {@code color="default"}。</p>
+     */
+
     .ant-slider-track {
       background-color: @brand-primary;
     }

@@ -146,6 +146,33 @@
         <span class="trust-item plan"><a-icon type="branches" />分析计划</span>
       </a-tooltip>
       <span v-if="msg.result.analysisScope" class="trust-item scope">{{ msg.result.analysisScope }}</span>
+      <span v-if="trust && trust.metricVersion" class="trust-item">版本 v{{ trust.metricVersion }}</span>
+      <span v-if="trust && trust.qualityStatus" class="trust-item"
+            :class="{ warn: trust.qualityStatus !== 'PASS' }">
+        质量 {{ trust.qualityStatus }}
+      </span>
+      <span v-if="trust && trust.contractStatus" class="trust-item"
+            :class="{ warn: trust.contractStatus === 'INVALID' }">
+        契约 {{ trust.contractStatus }}
+      </span>
+      <a-popover v-if="trust" placement="topLeft" trigger="click">
+        <template slot="title">可信信息</template>
+        <template slot="content">
+          <div class="trust-pop">
+            <div class="trust-explain">{{ trust.explain }}</div>
+            <div class="trust-row"><span>来源</span><b>{{ trust.sourceLabel }}</b></div>
+            <div class="trust-row"><span>Owner</span><b>{{ trust.owner || '未配置' }}</b></div>
+            <div class="trust-row"><span>时效</span><b>{{ trust.freshness || '未声明' }}</b></div>
+            <div class="trust-row"><span>取数时间</span><b>{{ trust.dataAsOf || '-' }}</b></div>
+            <div class="trust-row"><span>版本</span><b>{{ trust.metricVersion ? 'v' + trust.metricVersion : '无已审批版本' }}</b></div>
+            <div class="trust-row"><span>质量</span><b>{{ trust.qualityStatus || '未检查' }}</b></div>
+            <div v-if="trust.warnings && trust.warnings.length" class="trust-warn">
+              <div v-for="(w, i) in trust.warnings" :key="i">· {{ w }}</div>
+            </div>
+          </div>
+        </template>
+        <span class="trust-item trust-detail"><a-icon type="safety-certificate" />可信信息</span>
+      </a-popover>
       <span v-if="msg.result.fromCache" class="trust-item cache">
         {{ msg.result.cacheNote || '缓存' }}
       </span>
@@ -318,8 +345,12 @@ export default {
     asking() {
       return useChatStore().asking
     },
+    trust() {
+      return (this.result && this.result.trust) || null
+    },
     sourceLabel() {
       const r = this.result || {}
+      if (this.trust && this.trust.sourceLabel) return this.trust.sourceLabel
       if (r.mode === '数仓SQL') return '数仓SQL · 只读模板'
       if (r.apiEndpoint) {
         try {
@@ -818,6 +849,40 @@ export default {
   border-top: 1px dashed #eef2f6;
   padding-top: 8px;
   align-items: center;
+}
+
+.trust-detail {
+  cursor: pointer;
+  color: #4f46e5;
+}
+
+.trust-pop {
+  max-width: 320px;
+  font-size: 12px;
+}
+
+.trust-explain {
+  margin-bottom: 8px;
+  color: #1f2340;
+  line-height: 1.6;
+}
+
+.trust-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+
+.trust-row span { color: #8b8fa3; }
+.trust-row b { color: #1f2340; font-weight: 500; text-align: right; }
+
+.trust-warn {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: #9a3412;
+  background: #fff7ed;
 }
 
 .meta-spacer {

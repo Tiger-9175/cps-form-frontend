@@ -28,7 +28,7 @@
           <span v-else style="color: #ccc">未分级</span>
         </a-descriptions-item>
         <a-descriptions-item label="状态">
-          <a-tag :color="(domain.status || domain.STATUS) === 'ENABLED' ? 'green' : 'default'">
+          <a-tag :color="(domain.status || domain.STATUS) === 'ENABLED' ? 'green' : ''">
             {{ (domain.status || domain.STATUS) === 'ENABLED' ? '启用' : '停用' }}
           </a-tag>
         </a-descriptions-item>
@@ -46,7 +46,7 @@
           <template v-if="standardItem">
             <a-tag color="purple">{{ standardItem.itemCode }}</a-tag>
             <span style="margin-left: 4px; color: #666">{{ standardItem.itemName }}</span>
-            <a-tag style="margin-left: 8px" :color="standardItem.status === 'ACTIVE' ? 'green' : 'default'">
+            <a-tag style="margin-left: 8px" :color="standardItem.status === 'ACTIVE' ? 'green' : ''">
               {{ standardItem.status === 'ACTIVE' ? '启用' : standardItem.status }}
             </a-tag>
           </template>
@@ -220,11 +220,15 @@ export default {
       return s === 'META_TABLE'
     },
     securityGradeColor(code) {
-      return GRADE_COLOR_MAP[code] || 'default'
+      return GRADE_COLOR_MAP[code] || ''
     },
     dimensionColor(dim) {
-      return DIMENSION_COLOR_MAP[dim] || 'default'
+      return DIMENSION_COLOR_MAP[dim] || ''
     }
   }
 }
 </script>
+
+<style lang="less" scoped>
+@import '../mdm-table.less';
+</style>
