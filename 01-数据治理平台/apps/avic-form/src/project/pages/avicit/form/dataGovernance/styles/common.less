@@ -360,10 +360,10 @@
     // 全局表格样式（品牌银灰系表头）
     // ============================================================
     .ant-table-thead > tr > th {
-      background: @bg-color-light !important;
+      background: @bg-color-table-header !important;
       color: @text-color-secondary !important;
       font-weight: @font-weight-semibold !important;
-      font-size: @font-size-body !important;
+      font-size: @font-size-h3 !important;
       border-bottom: 2px solid @border-color !important;
     }
 
@@ -372,188 +372,29 @@
     }
 
     // ============================================================
+    // 报表宽松（2026-11-25）
+    // 此前表格沿用 antd 默认紧凑排版（行高约 40px、上下 padding 16px/8px），
+    // 长报表阅读压力大。统一为：行高 48px、行内行高 1.8、单元格 12×16 留白。
+    // 令牌定义见 variables.less（@table-row-height / @line-height-table / @table-cell-padding）。
+    // ============================================================
+    .ant-table-thead > tr > th,
+    .ant-table-tbody > tr > td {
+      padding: @table-cell-padding !important;
+    }
+    .ant-table-tbody > tr > td {
+      line-height: @line-height-table;
+    }
+    // 行分隔弱化：网格线从实线边框降为极浅分隔，减少视觉噪音
+    .ant-table-tbody > tr > td {
+      border-bottom: 1px solid @border-color-split;
+    }
+
+    // ============================================================
     // 全局弹窗/抽屉样式统一
     // 设计基准：PageGuideDrawer 的视觉风格（蓝色左色条 + 标题 + 圆角 + 阴影）
     // 所有 a-modal / a-drawer 自动继承统一样式，无需各页面单独写样式
     // ============================================================
 
-    // ---- Drawer 抽屉（抽屉默认挂载在 #app 内，可被 #app 选择器覆盖） ----
-    .ant-drawer-content {
-      border-radius: 0;
-      box-shadow: @shadow-2;
-    }
-
-    .ant-drawer-header {
-      border-bottom: 1px solid @border-color;
-      padding: @space-lg @space-xl;
-      background: @bg-color-light;
-
-      .ant-drawer-title {
-        font-size: @font-size-h2;
-        font-weight: @font-weight-semibold;
-        color: @text-color;
-        letter-spacing: @letter-spacing-h2;
-      }
-    }
-
-    .ant-drawer-body {
-      padding: @space-lg @space-xl;
-      color: @text-color-secondary;
-      font-size: @font-size-body;
-    }
-  }
-
-  // ============================================================
-  // Modal 弹窗全局样式
-  // 注意：antd 1.x 的 a-modal 默认挂载到 body，不在 #app 内，
-  // 因此 modal 样式必须放在 #app 外层，使用全局选择器才能生效
-  // ============================================================
-  .ant-modal-content {
-    border-radius: @card-radius;
-    overflow: hidden;
-    box-shadow: @shadow-2;
-  }
-
-  .ant-modal-header {
-    border-radius: 0;
-    border-bottom: 1px solid @border-color;
-    padding: @space-lg @space-xl;
-    background: @bg-color-light;
-
-    .ant-modal-title {
-      font-size: @font-size-h2;
-      font-weight: @font-weight-semibold;
-      color: @text-color;
-      letter-spacing: @letter-spacing-h2;
-    }
-  }
-
-  .ant-modal-body {
-    padding: @space-lg @space-xl;
-    color: @text-color-secondary;
-    font-size: @font-size-body;
-  }
-
-  .ant-modal-footer {
-    border-top: 1px solid @border-color;
-    padding: @space-md @space-xl;
-    background: @bg-color-light;
-  }
-
-  & {
-
-    // ============================================================
-    // 全局 Tabs 卡片风格
-    // ============================================================
-    .ant-tabs.ant-tabs-card {
-      .ant-tabs-nav {
-        margin-bottom: 0;
-
-        .ant-tabs-tab {
-          border-radius: @card-radius @card-radius 0 0;
-          border-color: @border-color;
-          background: @bg-color-secondary;
-          font-size: @font-size-body;
-          font-weight: @font-weight-medium;
-
-          &.ant-tabs-tab-active {
-            background: @bg-color;
-            font-weight: @font-weight-semibold;
-          }
-        }
-      }
-    }
-
-    // ============================================================
-    // vxe-table 全局样式（品牌银灰系表头）
-    // ============================================================
-    .vxe-table--render-default {
-      .vxe-table--header-wrapper .vxe-table--header {
-        .vxe-header--column {
-          background: @bg-color-light !important;
-          color: @text-color-secondary !important;
-          font-weight: @font-weight-semibold !important;
-          border-bottom: 2px solid @border-color !important;
-        }
-      }
-
-      .vxe-body--row:hover {
-        background: @brand-primary-light !important;
-      }
-    }
-
-    // ============================================================
-    // Message/Notification 品牌化
-    // ============================================================
-    .ant-message-notice-content {
-      border-radius: @card-radius;
-      box-shadow: @shadow-2;
-    }
-
-    .ant-message-success .anticon {
-      color: @success-color;
-    }
-    .ant-message-error .anticon {
-      color: @error-color;
-    }
-    .ant-message-warning .anticon {
-      color: @warning-color;
-    }
-    .ant-message-info .anticon {
-      color: @brand-primary;
-    }
-
-    .ant-notification-notice {
-      border-radius: @card-radius;
-      box-shadow: @shadow-2;
-    }
-
-    // ============================================================
-    // Steps 步骤条品牌色
-    // ============================================================
-    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-icon {
-      background: @brand-primary;
-      border-color: @brand-primary;
-    }
-    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
-      color: @text-color;
-      font-weight: @font-weight-semibold;
-    }
-    .ant-steps-item-finish .ant-steps-item-icon {
-      border-color: @brand-primary;
-      .ant-steps-icon { color: @brand-primary; }
-    }
-    .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title::after {
-      background-color: @brand-primary;
-    }
-    .ant-steps-item-finish .ant-steps-item-tail::after {
-      background-color: @brand-primary;
-    }
-
-    // ============================================================
-    // Pagination 分页器品牌化补充
-    // ============================================================
-    .ant-pagination-item:hover {
-      border-color: @brand-primary;
-      a { color: @brand-primary; }
-    }
-    .ant-pagination-prev:hover .ant-pagination-item-link,
-    .ant-pagination-next:hover .ant-pagination-item-link {
-      border-color: @brand-primary;
-      color: @brand-primary;
-    }
-
-    // ============================================================
-    // Empty 空状态全局样式
-    // ============================================================
-    .ant-empty {
-      padding: @space-4xl 0;
-
-      .ant-empty-description {
-        color: @text-color-muted;
-        font-size: @font-size-body;
-      }
-    }
   }
 
   // ============================================================
@@ -811,3 +652,225 @@
 
 
 }
+
+// ============================================================
+  // Modal 弹窗全局样式
+  // 注意：antd 1.x 的 a-modal 默认挂载到 body，不在 #app 内，
+  // 因此 modal 样式必须放在 #app 外层，使用全局选择器才能生效
+  // ============================================================
+  .ant-modal-content {
+    border-radius: @card-radius;
+    overflow: hidden;
+    box-shadow: @shadow-2;
+  }
+
+  .ant-modal-header {
+    border-radius: 0;
+    border-bottom: 1px solid @border-color;
+    padding: @space-lg @space-xl;
+    background: @bg-color-light;
+
+    .ant-modal-title {
+      font-size: @font-size-h2;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+      letter-spacing: @letter-spacing-h2;
+    }
+  }
+
+  .ant-modal-body {
+    padding: @space-lg @space-xl;
+    color: @text-color-secondary;
+    font-size: @font-size-body;
+  }
+
+  .ant-modal-footer {
+    border-top: 1px solid @border-color;
+    padding: @space-md @space-xl;
+    background: @bg-color-light;
+  }
+
+  & {
+
+    // ============================================================
+    // 全局 Tabs 卡片风格
+    // ============================================================
+    .ant-tabs.ant-tabs-card {
+      .ant-tabs-nav {
+        margin-bottom: 0;
+
+        .ant-tabs-tab {
+          border-radius: @card-radius @card-radius 0 0;
+          border-color: @border-color;
+          background: @bg-color-secondary;
+          font-size: @font-size-body;
+          font-weight: @font-weight-medium;
+
+          &.ant-tabs-tab-active {
+            background: @bg-color;
+            font-weight: @font-weight-semibold;
+          }
+        }
+      }
+    }
+
+    // ============================================================
+    // vxe-table 全局样式（品牌银灰系表头）
+    // ============================================================
+    .vxe-table--render-default {
+      .vxe-table--header-wrapper .vxe-table--header {
+        .vxe-header--column {
+          background: @bg-color-light !important;
+          color: @text-color-secondary !important;
+          font-weight: @font-weight-semibold !important;
+          border-bottom: 2px solid @border-color !important;
+        }
+      }
+
+      .vxe-body--row:hover {
+        background: @brand-primary-light !important;
+      }
+    }
+
+    // ============================================================
+    // Message/Notification 品牌化
+    // ============================================================
+    .ant-message-notice-content {
+      border-radius: @card-radius;
+      box-shadow: @shadow-2;
+    }
+
+    .ant-message-success .anticon {
+      color: @success-color;
+    }
+    .ant-message-error .anticon {
+      color: @error-color;
+    }
+    .ant-message-warning .anticon {
+      color: @warning-color;
+    }
+    .ant-message-info .anticon {
+      color: @brand-primary;
+    }
+
+    .ant-notification-notice {
+      border-radius: @card-radius;
+      box-shadow: @shadow-2;
+    }
+
+    // ============================================================
+    // Steps 步骤条品牌色
+    // ============================================================
+    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-icon {
+      background: @brand-primary;
+      border-color: @brand-primary;
+    }
+    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+      color: @text-color;
+      font-weight: @font-weight-semibold;
+    }
+    .ant-steps-item-finish .ant-steps-item-icon {
+      border-color: @brand-primary;
+      .ant-steps-icon { color: @brand-primary; }
+    }
+    .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title::after {
+      background-color: @brand-primary;
+    }
+    .ant-steps-item-finish .ant-steps-item-tail::after {
+      background-color: @brand-primary;
+    }
+
+    // ============================================================
+    // Pagination 分页器品牌化补充
+    // ============================================================
+    .ant-pagination-item:hover {
+      border-color: @brand-primary;
+      a { color: @brand-primary; }
+    }
+    .ant-pagination-prev:hover .ant-pagination-item-link,
+    .ant-pagination-next:hover .ant-pagination-item-link {
+      border-color: @brand-primary;
+      color: @brand-primary;
+    }
+
+    // ============================================================
+    // Empty 空状态全局样式
+    // ============================================================
+    .ant-empty {
+      padding: @space-4xl 0;
+
+      .ant-empty-description {
+        color: @text-color-muted;
+        font-size: @font-size-body;
+      }
+    }
+  }
+
+// ============================================================
+  // Drawer 抽屉全局样式
+  //
+  // ⚠ 2026-11-25 修复「抽屉 UI 未同步优化」：
+  // antd 1.x 的 a-drawer 默认挂载到 document.body，**不在 .dg-scope / #app 内**。
+  // 此前把抽屉规则放在 .dg-scope { ... } 内部（并留了一句错误注释
+  // 「挂载在 #app 内」），导致 22 个抽屉全部脱离作用域，
+  // 圆角、阴影、标题、内边距、以及抽屉内表格的宽松样式全部失效。
+  //
+  // 修复：把抽屉规则移到 .dg-scope 外的全局作用域，与 a-modal 的放置方式一致。
+  // ============================================================
+
+  // ---- 抽屉容器：无边框圆角（侧边滑出，圆角无意义），克制阴影 ----
+  .ant-drawer-content {
+    border-radius: 0;
+    box-shadow: @shadow-2;
+  }
+
+  // ---- 抽屉头部：浅底、标题 16px 半粗 ----
+  .ant-drawer-header {
+    border-bottom: 1px solid @border-color;
+    padding: @space-lg @space-xl;
+    background: @bg-color-light;
+
+    .ant-drawer-title {
+      font-size: @font-size-h2;
+      font-weight: @font-weight-semibold;
+      color: @text-color;
+      letter-spacing: @letter-spacing-h2;
+    }
+  }
+
+  // ---- 抽屉主体：16px 上下、20px 左右留白，正文 13px ----
+  .ant-drawer-body {
+    padding: @space-lg @space-xl;
+    color: @text-color-secondary;
+    font-size: @font-size-body;
+  }
+
+  // ---- 抽屉内表格：宽松（与页面内表格一致，行高 48px、行距 1.8、留白 12×16）----
+  // 否则抽屉里的报表仍保持紧凑，与页面内表格视觉割裂
+  .ant-drawer .ant-table-thead > tr > th,
+  .ant-drawer .ant-table-tbody > tr > td {
+    padding: @table-cell-padding !important;
+  }
+  .ant-drawer .ant-table-tbody > tr > td {
+    line-height: @line-height-table;
+    border-bottom: 1px solid @border-color-split;
+  }
+  .ant-drawer .ant-table-thead > tr > th {
+    background: @bg-color-table-header !important;
+    color: @text-color-secondary !important;
+    font-weight: @font-weight-semibold !important;
+    font-size: @font-size-h3 !important;
+    border-bottom: 2px solid @border-color !important;
+  }
+  .ant-drawer .ant-table-tbody > tr:hover > td {
+    background: @brand-primary-light !important;
+  }
+
+  // ---- 抽屉内卡片：统一 8px 圆角、克制阴影 ----
+  // 抽屉里经常嵌套信息卡片，必须跟随全局 8px 令牌，不能各写各的
+  .ant-drawer .a-card,
+  .ant-drawer .card,
+  .ant-drawer .panel {
+    border-radius: @card-radius;
+    box-shadow: @shadow-sm;
+  }

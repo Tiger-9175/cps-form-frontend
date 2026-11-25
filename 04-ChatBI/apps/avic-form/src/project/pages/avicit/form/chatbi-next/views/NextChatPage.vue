@@ -39,34 +39,44 @@
               {{ (m.result && m.result.error) || m.error || '查询失败' }}
             </div>
             <template v-else>
-              <div class="next-result-title">
-                {{ m.result.explanation || '查询完成' }}
-              </div>
-              <div class="next-meta">
-                <span class="next-pill">{{ m.result.engine || 'auto' }}</span>
-                <span class="next-pill">{{ m.result.datasetName || m.result.datasetCode || '-' }}</span>
-                <span class="next-pill">{{ m.result.rowCount }} 行</span>
-                <span class="next-pill">{{ m.result.elapsedMs }}ms</span>
-                <span v-if="m.result.inherited" class="next-pill next-pill-inherit">承接上一问</span>
-              </div>
-              <div v-if="m.result.resolvedQuestion && m.result.inherited" class="next-resolved">
-                实际执行：{{ m.result.resolvedQuestion }}
-              </div>
+              <div class="next-result-card">
+                <div class="next-result-head">
+                  <div class="next-result-title">
+                    {{ m.result.explanation || '查询完成' }}
+                  </div>
+                  <a
+                    v-if="m.result.sql"
+                    class="next-sql-toggle"
+                    @click="toggleSql(i)"
+                  >
+                    {{ m.sqlOpen ? '收起 SQL' : '查看 SQL' }}
+                  </a>
+                </div>
+                <div class="next-meta">
+                  <span class="next-pill">{{ m.result.engine || 'auto' }}</span>
+                  <span class="next-pill">{{ m.result.datasetName || m.result.datasetCode || '-' }}</span>
+                  <span class="next-pill">{{ m.result.rowCount }} 行</span>
+                  <span class="next-pill">{{ m.result.elapsedMs }}ms</span>
+                  <span v-if="m.result.inherited" class="next-pill next-pill-inherit">承接上一问</span>
+                </div>
+                <div v-if="m.result.resolvedQuestion && m.result.inherited" class="next-resolved">
+                  实际执行：{{ m.result.resolvedQuestion }}
+                </div>
 
-              <a-table
-                v-if="m.result.rows && m.result.rows.length"
-                class="next-table"
-                size="small"
-                :columns="tableColumns(m.result)"
-                :data-source="tableRows(m.result)"
-                :pagination="false"
-                :scroll="{ x: 'max-content' }"
-              />
+                <a-table
+                  v-if="m.result.rows && m.result.rows.length"
+                  class="next-table"
+                  size="small"
+                  :columns="tableColumns(m.result)"
+                  :data-source="tableRows(m.result)"
+                  :pagination="false"
+                  :scroll="{ x: 'max-content' }"
+                />
 
-              <details v-if="m.result.sql" class="next-sql">
-                <summary>查看生成的 SQL</summary>
-                <pre>{{ m.result.sql }}</pre>
-              </details>
+                <div v-if="m.result.sql && m.sqlOpen" class="next-sql-panel">
+                  <pre>{{ m.result.sql }}</pre>
+                </div>
+              </div>
             </template>
           </template>
         </div>
@@ -112,7 +122,7 @@ export default {
       const q = (this.question || '').trim()
       if (!q || this.asking) return
       this.messages.push({ role: 'user', text: q })
-      const assistant = { role: 'assistant', loading: true, result: null }
+      const assistant = { role: 'assistant', loading: true, result: null, sqlOpen: false }
       this.messages.push(assistant)
       this.question = ''
       this.asking = true
@@ -144,6 +154,12 @@ export default {
     newSession() {
       this.sessionId = 'next-' + Date.now()
       this.messages = []
+    },
+    toggleSql(index) {
+      const message = this.messages[index]
+      if (message) {
+        this.$set(message, 'sqlOpen', !message.sqlOpen)
+      }
     },
     scrollBottom() {
       this.$nextTick(() => {
@@ -194,29 +210,66 @@ export default {
 }
 .next-empty-title { font-size: 15px; font-weight: 600; color: #1f2937; }
 .next-empty-text { max-width: 440px; margin: 8px auto 0; font-size: 12px; line-height: 1.7; color: #8b93a7; }
-.next-msg { display: flex; gap: 10px; margin-bottom: 18px; }
+.next-msg { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
 .next-msg.user { flex-direction: row-reverse; }
 .next-avatar {
-  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px;
+  width: 28px; height: 28px; flex: 0 0 28px; margin-top: 2px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   background: #eef2ff; color: #4f46e5; font-size: 11px; font-weight: 700;
 }
 .next-msg.user .next-avatar { background: #ecfeff; color: #0891b2; }
-.next-bubble { max-width: calc(100% - 50px); }
+.next-bubble { min-width: 0; max-width: calc(100% - 50px); }
 .next-user-text {
   padding: 9px 12px; border-radius: 10px; background: #4f46e5; color: #fff;
-  font-size: 12px; line-height: 1.6;
+  font-size: 12px; line-height: 1.6; word-break: break-word;
 }
-.next-result-title { font-size: 13px; font-weight: 600; color: #1f2937; line-height: 1.6; }
-.next-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0; }
-.next-pill { font-size: 10px; color: #64748b; background: #f1f5f9; border-radius: 10px; padding: 2px 7px; }
+.next-result-card {
+  overflow: hidden;
+  padding: 14px 16px 12px;
+  background: #fff;
+  border: 1px solid #e7ebf3;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.next-result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.next-result-title {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.next-sql-toggle {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.next-sql-toggle:hover { background: #e0e7ff; color: #3730a3; }
+.next-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 9px 0 2px; }
+.next-pill {
+  font-size: 10px; color: #64748b; background: #f1f5f9;
+  border-radius: 10px; padding: 3px 7px; line-height: 1.3;
+}
 .next-pill-inherit { color: #7c3aed; background: #f3e8ff; }
-.next-resolved { font-size: 11px; color: #7c3aed; margin-bottom: 8px; }
-.next-table { margin-top: 8px; }
-.next-sql { margin-top: 10px; }
-.next-sql summary { cursor: pointer; font-size: 11px; color: #4f46e5; }
-.next-sql pre {
-  margin: 7px 0 0; padding: 10px; border-radius: 8px; background: #0f172a;
+.next-resolved { font-size: 11px; color: #7c3aed; margin-top: 7px; line-height: 1.5; }
+.next-table { margin-top: 11px; }
+.next-table ::v-deep .ant-table { font-size: 11px; }
+.next-table ::v-deep .ant-table-thead > tr > th { padding: 7px 8px; white-space: nowrap; }
+.next-table ::v-deep .ant-table-tbody > tr > td { padding: 7px 8px; }
+.next-sql-panel { margin-top: 10px; }
+.next-sql-panel pre {
+  margin: 0; padding: 10px; border-radius: 8px; background: #0f172a;
   color: #dbeafe; font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-all;
 }
 .next-error { padding: 9px 12px; border-radius: 8px; background: #fff1f2; color: #be123c; font-size: 12px; }
@@ -224,4 +277,14 @@ export default {
 .next-composer { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; }
 .next-composer .ant-input { resize: none; border-radius: 10px; }
 .next-composer .ant-btn { height: 54px; min-width: 78px; border-radius: 10px; background: #4f46e5; border-color: #4f46e5; }
+
+@media (max-width: 768px) {
+  .next-chat-head { flex-direction: column; }
+  .next-chat-actions { width: 100%; justify-content: space-between; }
+  .next-messages { padding: 12px; max-height: none; }
+  .next-bubble { max-width: calc(100% - 40px); }
+  .next-result-card { padding: 12px; }
+  .next-composer { align-items: stretch; }
+  .next-composer .ant-btn { height: auto; }
+}
 </style>
