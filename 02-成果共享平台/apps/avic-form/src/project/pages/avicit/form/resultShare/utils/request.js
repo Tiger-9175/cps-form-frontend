@@ -40,8 +40,11 @@ function requestKey(method, url, params) {
 
 // ★ R-1（V2 修订）：baseURL 保持 '/api/form' 不变 —— 三后端已合并为唯一 :11004，
 //   avic dev proxy 首条规则 /api/form/ → 127.0.0.1:11004 恰好命中，无需专用前缀/网关。
+// ★ 导出给「原生导航下载」复用：文件流下载不走 XHR 时，需要拼出与 axios 完全一致的地址。
+export const BASE_URL = '/api/form'
+
 const service = axios.create({
-  baseURL: '/api/form',
+  baseURL: BASE_URL,
   timeout: TIMEOUT.NORMAL
 })
 
