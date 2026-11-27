@@ -1,0 +1,182 @@
+/* ============================================================================
+   数注云台 · 模块级设计令牌与基础样式
+   ----------------------------------------------------------------------------
+   与 standalone 的 src/styles/global.css 同源，但所有选择器都收敛到 .an-index，
+   避免并入 avic-form 后污染门户的 body / antd 全局主题。
+   ========================================================================== */
+.an-index {
+  --an-primary: #2563eb;
+  --an-primary-dark: #1d4ed8;
+  --an-cyan: #06b6d4;
+  --an-ink: #0f172a;
+  --an-text: #334155;
+  --an-muted: #64748b;
+  --an-line: #e2e8f0;
+  --an-line-soft: #eef2f7;
+  --an-bg: #f1f5f9;
+  --an-navy: #0f2744;
+  --an-navy-2: #16375c;
+  --an-green: #10b981;
+  --an-orange: #f59e0b;
+  --an-red: #ef4444;
+  --an-radius: 10px;
+  --an-shadow: 0 2px 10px rgba(15, 39, 68, 0.05);
+  --an-shadow-lg: 0 14px 34px rgba(15, 39, 68, 0.12);
+  color: var(--an-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+/* ===== antd 局部主题微调（只作用于标注模块内部） ===== */
+.an-index .ant-btn-primary {
+  background: var(--an-primary);
+  border-color: var(--an-primary);
+  box-shadow: none;
+}
+.an-index .ant-btn-primary:hover,
+.an-index .ant-btn-primary:focus {
+  background: var(--an-primary-dark);
+  border-color: var(--an-primary-dark);
+}
+.an-index .ant-btn-link {
+  color: var(--an-primary);
+}
+.an-index .ant-tabs-ink-bar {
+  background: var(--an-primary);
+}
+.an-index .ant-tabs-tab-active {
+  color: var(--an-primary) !important;
+}
+.an-index .ant-tabs-tab:hover {
+  color: var(--an-primary);
+}
+.an-index .ant-pagination-item-active {
+  border-color: var(--an-primary);
+}
+.an-index .ant-pagination-item-active a {
+  color: var(--an-primary);
+}
+.an-index .ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 600;
+  border-bottom: 1px solid var(--an-line) !important;
+}
+.an-index .ant-table-tbody > tr:hover > td {
+  background: #f8fbff !important;
+}
+.an-index .ant-card {
+  border-radius: var(--an-radius);
+}
+.an-index .ant-form-item {
+  margin-bottom: 16px;
+}
+.an-index .ant-empty-description {
+  color: var(--an-muted);
+}
+
+/* ===== 页面骨架 ===== */
+.an-index .an-page {
+  padding: 20px 24px 32px;
+  min-height: 100%;
+}
+.an-index .an-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.an-index .an-page-head-main {
+  min-width: 0;
+}
+.an-index .an-page-title {
+  position: relative;
+  margin: 0;
+  padding-left: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--an-ink);
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+}
+.an-index .an-page-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--an-primary), var(--an-cyan));
+}
+.an-index .an-page-sub {
+  margin: 6px 0 0 12px;
+  font-size: 13px;
+  color: var(--an-muted);
+  line-height: 1.6;
+}
+.an-index .an-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ===== 通用卡片 / 工具条 ===== */
+.an-index .an-card {
+  background: #fff;
+  border: 1px solid var(--an-line-soft);
+  border-radius: var(--an-radius);
+  box-shadow: var(--an-shadow);
+}
+.an-index .an-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #fff;
+  border: 1px solid var(--an-line-soft);
+  border-radius: var(--an-radius);
+  box-shadow: var(--an-shadow);
+}
+.an-index .an-toolbar-left,
+.an-index .an-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.an-index .an-muted {
+  color: var(--an-muted);
+}
+.an-index .an-mono {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+.an-index .an-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.an-index .an-split {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+}
+.an-index .an-split-main {
+  flex: 1;
+  min-width: 0;
+}
+.an-index .an-split-side {
+  width: 340px;
+  flex-shrink: 0;
+}
+.an-index .an-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
