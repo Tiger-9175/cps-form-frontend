@@ -40,7 +40,7 @@
       <div class="next-card">
         <div class="next-card-title">运行新老双跑</div>
         <pre>python E:\CPS_FORM\delivery\qa\chatbi_next_dual_run.py</pre>
-        <div class="next-card-desc">旧平台 11004 + 新平台 11005，对照同一份 Ground Truth。</div>
+        <div class="next-card-desc">旧平台与新平台同进程（11004），对照同一份 Ground Truth。</div>
       </div>
       <div class="next-card">
         <div class="next-card-title">GT 门禁</div>

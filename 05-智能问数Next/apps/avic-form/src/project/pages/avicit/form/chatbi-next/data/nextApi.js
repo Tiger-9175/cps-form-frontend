@@ -7,7 +7,7 @@ import {
   syncCurrentUserFromServer
 } from '../../chatbi/utils/userContext'
 
-/** 新平台独立 API 前缀；由 vite proxy 转发到 11005。 */
+/** 新平台 API 前缀；已并入 cps-form 宿主，由 vite proxy 转发到 11004。 */
 const client = axios.create({
   baseURL: '/api/chatbi-next',
   timeout: 90000
