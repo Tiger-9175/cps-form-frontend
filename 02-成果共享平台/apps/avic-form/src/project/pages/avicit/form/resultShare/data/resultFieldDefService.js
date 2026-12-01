@@ -11,7 +11,7 @@ const OPTION_URL = '/result-field-option/'
 const STORE = 'resultFieldDef'
 const TTL = 10 * 60 * 1000
 
-const boolKeys = ['isRequired', 'showInList', 'showInForm', 'showInDetail', 'isFilterable', 'isSearchable', 'isSystem']
+const boolKeys = ['isRequired', 'showInList', 'showInForm', 'showInDetail', 'isFilterable', 'isSearchable', 'isDefaultSort', 'isSystem']
 
 export default {
   /** 某分类下的字段定义列表 */

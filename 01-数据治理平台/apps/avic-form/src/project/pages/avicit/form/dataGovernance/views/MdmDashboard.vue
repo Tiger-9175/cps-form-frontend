@@ -524,7 +524,8 @@ export default {
         onOk: async () => {
           this.executeLoading = true
           try {
-            const r = await mdmService.executeLoad(this.currentSourceView.id, 'admin')
+            // 不再硬编码 'admin'：操作人由后端从登录上下文取
+            const r = await mdmService.executeLoad(this.currentSourceView.id)
             this.$message.success(`抽取完成：共 ${r.totalRows || 0} 行，新增 ${r.insertedRows || 0} 条，失败 ${r.failedRows || 0} 条`)
             this.syncLogs = await mdmService.getSyncLogs(this.currentSourceView.id)
             const v = await mdmService.getSourceView(this.currentDomain.id || this.currentDomain.ID)

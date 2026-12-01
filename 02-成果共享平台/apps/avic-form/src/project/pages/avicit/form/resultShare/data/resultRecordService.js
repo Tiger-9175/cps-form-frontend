@@ -10,6 +10,24 @@ const QUERY_URL = '/result-query/'
 const LOG_URL = '/result-operation-log/'
 
 /**
+ * 判断是否为 Blob —— 不能用 instanceof。
+ *
+ * ★ 打包部署后该页面常运行在微前端/iframe 沙箱里，XHR 返回的 Blob 属于另一个
+ *   JS realm，`res instanceof Blob` 恒为 false，于是正常的文件流被误判成
+ *   "未收到文件流"（内网已实测）。Object.prototype.toString 跨 realm 判断可靠。
+ */
+function isBlobLike(res) {
+  return !!res && Object.prototype.toString.call(res) === '[object Blob]'
+}
+
+/** 业务错误对象（视图层按 __rsBiz 直接提示 message） */
+function bizError(msg) {
+  const err = new Error(msg)
+  err.__rsBiz = true
+  return err
+}
+
+/**
  * 校验二进制响应确实是 xlsx，并把后端的错误信封转成可提示异常。
  *
  * ★ 后端用 HttpServletResponse 直接写流；出错时由全局异常处理器返回 JSON，
@@ -18,11 +36,9 @@ const LOG_URL = '/result-operation-log/'
  *   "下载了但打不开"，比直接报错更难排查。
  */
 async function ensureXlsxBlob(res, fallbackMsg) {
-  const blob = res instanceof Blob ? res : (res && res.data)
+  const blob = isBlobLike(res) ? res : (res && res.data)
   if (!blob) {
-    const err = new Error(fallbackMsg + '：未收到文件流')
-    err.__rsBiz = true
-    throw err
+    throw bizError(fallbackMsg + '：未收到文件流')
   }
   if (blob.type && blob.type.indexOf('json') !== -1) {
     let msg = fallbackMsg
@@ -30,16 +46,70 @@ async function ensureXlsxBlob(res, fallbackMsg) {
       const j = JSON.parse(await blob.text())
       msg = j.errorDesc || j.message || msg
     } catch (e) { /* 保持默认文案 */ }
-    const err = new Error(msg)
-    err.__rsBiz = true
-    throw err
+    throw bizError(msg)
   }
   if (!blob.size) {
-    const err = new Error(fallbackMsg + '：文件内容为空，请检查后端日志或反向代理配置')
-    err.__rsBiz = true
-    throw err
+    throw bizError(fallbackMsg + '：文件内容为空，请检查后端日志或反向代理配置')
   }
   return blob
+}
+
+/**
+ * 尽力从二进制响应中识别后端 JSON 错误信封；识别不了就返回 null（不阻断下载）。
+ *
+ * 与 ensureXlsxBlob 的区别：这个函数"宁可放过、不可误杀"。打包部署后二进制响应
+ * 可能因跨 realm / 网关改写 Content-Type 而拿不到可识别的 Blob，此时正常文件
+ * 不应被当成失败——真正的下载交给原生导航（隐藏 iframe）兜底。
+ */
+async function detectServerError(res) {
+  const payload = isBlobLike(res)
+    ? res
+    : (res && res.data !== undefined ? res.data : res)
+  if (!payload) return null
+
+  // 普通 JSON 信封（如平台把错误包成对象直接返回）
+  if (!isBlobLike(payload) && typeof payload === 'object'
+    && Object.prototype.toString.call(payload) !== '[object ArrayBuffer]'
+    && !ArrayBuffer.isView(payload)) {
+    if (payload.success === false || payload.success === 0) {
+      return bizError(payload.message || payload.errorDesc || '模板下载失败')
+    }
+    if (payload.errorDesc) return bizError(String(payload.errorDesc))
+    if (payload.retCode != null && String(payload.retCode) !== '200' && !payload.data) {
+      return bizError(payload.message || payload.errorDesc || '模板下载失败')
+    }
+    return null
+  }
+
+  let text = null
+  try {
+    if (isBlobLike(payload)) {
+      const type = (payload.type || '').toLowerCase()
+      // 明确的 xlsx/octet-stream 且非空 → 正常文件，无需读内容
+      if (type.indexOf('json') === -1 && payload.size > 0) return null
+      text = await payload.text()
+    } else if (typeof payload === 'string') {
+      text = payload
+    } else if (Object.prototype.toString.call(payload) === '[object ArrayBuffer]') {
+      text = new TextDecoder('utf-8').decode(new Uint8Array(payload))
+    } else if (ArrayBuffer.isView(payload)) {
+      text = new TextDecoder('utf-8').decode(payload)
+    }
+  } catch (e) {
+    return null
+  }
+
+  if (!text) return null
+  const t = text.trim()
+  if (t.charAt(0) !== '{' && t.charAt(0) !== '[') return null
+  try {
+    const j = JSON.parse(t)
+    if (j && (j.errorDesc || j.message || j.success === false
+      || (j.retCode != null && String(j.retCode) !== '200' && !j.data))) {
+      return bizError(j.errorDesc || j.message || '模板下载失败')
+    }
+  } catch (e) { /* 不是合法 JSON → 不当作业务错误 */ }
+  return null
 }
 
 /**
@@ -223,9 +293,18 @@ export default {
     const url = nativeFileUrl(RECORD_URL + 'import-template', { categoryId })
     // IE / 旧 Edge 的 XHR 不支持 responseType='blob'，跳过校验直接原生下载
     if (!(window.navigator && window.navigator.msSaveOrOpenBlob)) {
-      const res = await get(RECORD_URL + 'import-template', { categoryId }, { responseType: 'blob', timeout: 60000 })
-      // 后端整体拒绝（分类不存在/无字段等）经平台包装返回 JSON blob，识别并转为可提示错误
-      await ensureXlsxBlob(res, '模板下载失败')
+      try {
+        const res = await get(RECORD_URL + 'import-template', { categoryId }, { responseType: 'blob', timeout: 60000 })
+        // 只有"确定是后端 JSON 错误信封"才阻断；拿不到可识别 Blob 时继续原生下载
+        const serverErr = await detectServerError(res)
+        if (serverErr) throw serverErr
+      } catch (e) {
+        // 明确的业务错误（分类不存在 / 不可挂成果 / 无启用字段）：提示并中止
+        if (e && e.__rsBiz) throw e
+        // 其余（跨 realm 的 Blob、内核不支持 blob 响应、网关改写响应等）不阻断：
+        // 原生导航与"地址栏打开"同一条通道，让浏览器自己去取文件
+        console.warn('[ResultShare] 模板校验未取得可识别响应，改为原生下载兜底:', e)
+      }
     }
     saveByNativeUrl(url)
     return true

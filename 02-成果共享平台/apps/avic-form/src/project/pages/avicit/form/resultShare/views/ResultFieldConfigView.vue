@@ -113,6 +113,14 @@
                     <a-icon :type="row.isFilterable ? 'check-circle' : 'stop'" :style="{ color: row.isFilterable ? '#059669' : '#cbd5e1' }" />
                   </template>
                 </vxe-column>
+                <vxe-column field="isDefaultSort" title="默认排序" width="100" align="center">
+                  <template #default="{ row }">
+                    <a-tag v-if="row.isDefaultSort" color="blue">
+                      {{ row.defaultSortDir === 'DESC' ? '倒序' : '正序' }}
+                    </a-tag>
+                    <span v-else class="text-muted">-</span>
+                  </template>
+                </vxe-column>
                 <vxe-column field="listWidth" title="列宽" width="80" align="center" />
                 <vxe-column field="optionsSource" title="选项来源" width="110" />
                 <vxe-column field="status" title="状态" width="90" align="center">

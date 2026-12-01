@@ -77,6 +77,27 @@
         <a-switch v-model="form.isSearchable" />
       </a-form-model-item>
 
+      <template v-if="isDefaultSortType">
+        <a-divider orientation="left">默认排序</a-divider>
+
+        <a-form-model-item label="参与排序">
+          <a-switch v-model="form.isDefaultSort" />
+          <span class="field-tip-inline">列表未手动排序时按该字段排序</span>
+        </a-form-model-item>
+
+        <a-form-model-item v-if="form.isDefaultSort" label="排序方向">
+          <a-radio-group v-model="form.defaultSortDir">
+            <a-radio value="ASC">正序</a-radio>
+            <a-radio value="DESC">倒序</a-radio>
+          </a-radio-group>
+          <div class="field-tip">
+            <a-icon type="info-circle" />
+            日期/日期时间优先于下拉单选；同类型多个字段按「排序号」先后；下拉单选按选项配置顺序。
+            仅在选中具体成果种类时生效。
+          </div>
+        </a-form-model-item>
+      </template>
+
       <a-divider orientation="left">校验与提示</a-divider>
 
       <a-form-model-item label="是否必填">
@@ -193,6 +214,10 @@ export default {
     isSelectType() {
       return this.form.fieldType === 'SELECT' || this.form.fieldType === 'MULTI_SELECT'
     },
+    /** 仅日期 / 日期时间 / 下拉单选可配置默认排序 */
+    isDefaultSortType() {
+      return ['DATE', 'DATETIME', 'SELECT'].indexOf(this.form.fieldType) !== -1
+    },
     dictOptions() {
       return (this.dicts || []).map(d => ({
         value: d.dictCode || d.value,
@@ -203,6 +228,12 @@ export default {
   watch: {
     visible(v) {
       if (v) this.init()
+    },
+    /** 类型改为不支持默认排序时，同步关掉开关，避免提交失效配置 */
+    'form.fieldType'(val) {
+      if (['DATE', 'DATETIME', 'SELECT'].indexOf(val) === -1) {
+        this.form.isDefaultSort = false
+      }
     }
   },
   methods: {
@@ -217,6 +248,8 @@ export default {
         showInDetail: true,
         isFilterable: false,
         isSearchable: false,
+        isDefaultSort: false,
+        defaultSortDir: 'ASC',
         listWidth: null,
         sortNo: 0,
         placeholder: '',

@@ -131,6 +131,9 @@ export function normalizeFieldDef(raw) {
   d.showInDetail = toBool(d.showInDetail)
   d.isFilterable = toBool(d.isFilterable)
   d.isSearchable = toBool(d.isSearchable)
+  // 默认排序：仅 DATE / DATETIME / SELECT 可开启；方向只认 DESC，其余按 ASC
+  d.isDefaultSort = toBool(d.isDefaultSort)
+  d.defaultSortDir = d.defaultSortDir === 'DESC' ? 'DESC' : 'ASC'
   d.isSystem = toBool(d.isSystem)
   // 数据同步维护字段：定义锁定 + 值只读（后端 SOURCE_TYPE='1'）
   d.sourceType = d.sourceType === true ? '1' : (d.sourceType || '0')

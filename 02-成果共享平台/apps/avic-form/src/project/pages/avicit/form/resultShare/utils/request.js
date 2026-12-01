@@ -74,7 +74,9 @@ service.interceptors.response.use(
   response => {
     const res = response.data
     // 二进制流（导出 / 下载 / 预览）直接透传
-    if (res instanceof Blob) return res
+    // ★ 不能用 instanceof：打包部署后页面可能运行在微前端/iframe 沙箱里，
+    //   XHR 返回的 Blob 属于另一个 JS realm，instanceof 会误判为普通对象。
+    if (res && Object.prototype.toString.call(res) === '[object Blob]') return res
     if (res && (res.success === false || res.success === 0)) {
       message.error(res.message || '请求失败')
       return Promise.reject(res)

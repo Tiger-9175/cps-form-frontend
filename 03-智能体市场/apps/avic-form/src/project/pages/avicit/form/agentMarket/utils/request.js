@@ -34,7 +34,11 @@ const TIMEOUT = {
   LIGHT: 5000,   // 轻量查询（仪表盘统计、规则列表）
   NORMAL: 15000,  // 普通查询（分页列表、详情）
   HEAVY: 60000,   // 重量操作（全量构建、质量检查）
-  DISCOVER: 300000 // 自动发现
+  DISCOVER: 300000, // 自动发现
+  // 不设上限：智能体对话。大模型（尤其内网自建模型）的生成耗时不可预估，
+  // 按固定毫秒数掐断只会把「答得慢」误报成「网络异常」，且答案其实已生成。
+  // 交互结束由用户在界面上「停止生成」主动中断。
+  NONE: 0
 }
 
 /** GET 请求去重缓存：key = method:url:paramsJSON，value = pending Promise */
@@ -148,6 +152,9 @@ service.interceptors.response.use(
       msg = (data && data.message) || '服务异常，请稍后重试'
     } else if (status === 400) {
       msg = (data && data.message) || '请求参数有误'
+    } else if (error.code === 'ECONNABORTED' || /timeout of \d+ms exceeded/i.test(error.message || '')) {
+      // axios 原始文案形如「timeout of 150000ms exceeded」，对使用者无意义
+      msg = '请求超时：服务端处理时间较长，请稍后重试'
     } else {
       msg = (data && data.message) || error.message || '网络错误'
     }
@@ -232,7 +239,16 @@ export function get(url, params, config) {
 
 export function post(url, data, config) {
   if (USE_MOCK_DATA) return mockReject()
-  return withSlot(() => service.post(url, data, config))
+  var cfg = config || {}
+  // 不限时长的长请求（智能体对话）绕过并发池直接发出。
+  // 并发池只有 6 个名额，一个几十秒到数分钟的对话就长期占用 1 个，
+  // 几个用户同时对话会把列表/详情等普通请求全部堵在队列里 —— 表现为整页卡死。
+  if (cfg.timeout === TIMEOUT.NONE || cfg.skipSlot) {
+    var direct = Object.assign({}, cfg)
+    delete direct.skipSlot
+    return service.post(url, data, direct)
+  }
+  return withSlot(() => service.post(url, data, cfg))
 }
 
 export function put(url, data) {

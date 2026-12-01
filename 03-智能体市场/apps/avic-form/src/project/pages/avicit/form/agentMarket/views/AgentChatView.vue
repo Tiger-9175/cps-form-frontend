@@ -472,7 +472,7 @@ export default {
     syncFallback(conversationId, question, assistantMessage, reason) {
       const self = this
       console.warn('[agent-chat] 流式失败，自动降级为非流式：', reason)
-      this.$message.warning('当前网络不支持流式返回，正在切换为完整返回…')
+      this.$message.warning('流式返回不可用，正在切换为完整返回…')
       agentChatService.chatSync(conversationId, question)
         .then(function (res) {
           const data = (res && res.data) || {}

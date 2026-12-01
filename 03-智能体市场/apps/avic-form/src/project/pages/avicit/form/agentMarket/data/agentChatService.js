@@ -5,7 +5,7 @@
  *   · 会话与消息都在平台内落库，按当前登录用户隔离；
  *   · 回答通过 SSE 逐段下发，前端边收边渲染。
  */
-import { get, post, put, del } from '../utils/request'
+import { get, post, put, del, TIMEOUT } from '../utils/request'
 import { streamPost } from '../utils/sse'
 
 export default {
@@ -62,6 +62,8 @@ export default {
    * 此时改走该接口，一次拿到完整回答，会话与消息仍正常落库。
    */
   chatSync(conversationId, question) {
-    return post(`/agent-chat/conversations/${conversationId}/chat-sync`, { question })
+    // 不设超时上限：阻塞模式要等模型把完整答案生成完，耗时不可预估。
+    // 传 timeout: 0 同时会让该请求绕过并发池（见 utils/request.js 的 post 实现）。
+    return post(`/agent-chat/conversations/${conversationId}/chat-sync`, { question }, { timeout: TIMEOUT.NONE })
   }
 }

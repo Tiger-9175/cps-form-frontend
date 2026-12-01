@@ -286,8 +286,16 @@ export const mdmService = {
     return res
   },
 
-  async executeLoad(sourceViewId, operator = 'admin') {
-    const res = await post('/' + 'mdm/source-views/' + sourceViewId + '/execute?operator=' + operator)
+  /**
+   * 执行采集。
+   *
+   * 2026-12-01：不再传 operator。
+   * 原先默认参数是 'admin'，导致同步日志的操作人恒为 admin、与实际登录用户无关，
+   * 审计上完全失真。操作人属于审计字段，应由后端从登录上下文（MDC / X-User-Id）
+   * 获取，前端传值既不可信也无必要。
+   */
+  async executeLoad(sourceViewId) {
+    const res = await post('/' + 'mdm/source-views/' + sourceViewId + '/execute', {})
     return res.data || { totalRows: 0, insertedRows: 0, failedRows: 0, status: 'UNKNOWN' }
   },
 

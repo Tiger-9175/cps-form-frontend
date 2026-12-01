@@ -82,12 +82,19 @@ export function streamPost(path, body, options) {
   }
 
   const url = BASE_URL + path
-  // 首包超时：内网网关若未关闭缓冲，连接会一直挂着不返回，界面只能无限转圈
+  // 首包超时：默认 0 = 不限制。
+  // 原先固定 30 秒，会把「大模型首字延迟较长」误判成「网关不支持流式」，
+  // 前端随即降级到阻塞接口，又在另一层撞上超时 —— 两次误报叠在一起，很难定位。
+  // 确有网关缓冲问题时，调用方可显式传 options.firstByteTimeout（毫秒）开启保护。
+  const firstByteTimeout = typeof opts.firstByteTimeout === 'number' ? opts.firstByteTimeout : 0
   let firstByteTimedOut = false
-  const timer = setTimeout(function () {
-    firstByteTimedOut = true
-    try { controller.abort() } catch (e) { /* 忽略 */ }
-  }, 30000)
+  let timer = null
+  if (firstByteTimeout > 0) {
+    timer = setTimeout(function () {
+      firstByteTimedOut = true
+      try { controller.abort() } catch (e) { /* 忽略 */ }
+    }, firstByteTimeout)
+  }
 
   const promise = fetch(url, {
     method: 'POST',
@@ -164,8 +171,8 @@ export function streamPost(path, body, options) {
     if (err && err.name === 'AbortError') {
       if (firstByteTimedOut) {
         throw new Error(
-          '连接超时：30 秒内未收到服务端响应。请检查内网网关是否支持流式' +
-          '（nginx 需 proxy_buffering off、proxy_read_timeout 加大）'
+          '连接超时：' + Math.round(firstByteTimeout / 1000) + ' 秒内未收到服务端响应。' +
+          '请检查内网网关是否支持流式（nginx 需 proxy_buffering off、proxy_read_timeout 加大）'
         )
       }
       throw err
