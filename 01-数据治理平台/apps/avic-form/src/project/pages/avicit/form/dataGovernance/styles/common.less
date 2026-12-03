@@ -300,30 +300,34 @@
       border-color: lighten(@brand-primary, 25%);
       color: @brand-primary;
     }
+    // 2026-12-02 提升状态标签对比度：
+    // 原实现背景仅 8% 透明度、文字用中等深度的主题色，
+    // 在 13px 小字 + 浅色表头下，绿/红/橙三类标签的底与字过于接近（用户反馈「看不清」）。
+    // 统一改为：背景 10~12%、边框 30~35% 同色不透明、文字改用该色系更深一档（700 级）。
     .ant-tag-green {
-      background: rgba(5, 150, 105, 0.08);
-      border-color: lighten(@success-color, 30%);
-      color: @success-color;
+      background: rgba(13, 148, 136, 0.12);
+      border-color: rgba(13, 148, 136, 0.35);
+      color: #0F766E;
     }
     .ant-tag-red {
-      background: rgba(239, 68, 68, 0.08);
-      border-color: lighten(@error-color, 25%);
-      color: @error-color;
+      background: rgba(220, 38, 38, 0.10);
+      border-color: rgba(220, 38, 38, 0.30);
+      color: #B91C1C;
     }
     .ant-tag-orange {
-      background: rgba(245, 158, 11, 0.08);
-      border-color: lighten(@warning-color, 25%);
-      color: @warning-color;
+      background: rgba(217, 119, 6, 0.10);
+      border-color: rgba(217, 119, 6, 0.30);
+      color: #B45309;
     }
     .ant-tag-purple {
-      background: rgba(139, 92, 246, 0.08);
-      border-color: lighten(@accent-purple, 20%);
-      color: @accent-purple;
+      background: rgba(139, 92, 246, 0.10);
+      border-color: rgba(139, 92, 246, 0.30);
+      color: #6D28D9;
     }
     .ant-tag-cyan {
-      background: rgba(6, 182, 212, 0.08);
-      border-color: lighten(@accent-cyan, 30%);
-      color: @accent-cyan;
+      background: rgba(13, 148, 136, 0.10);
+      border-color: rgba(13, 148, 136, 0.30);
+      color: #0F766E;
     }
 
     /**

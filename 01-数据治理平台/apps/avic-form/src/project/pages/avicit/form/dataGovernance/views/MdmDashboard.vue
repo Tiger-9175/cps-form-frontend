@@ -18,10 +18,11 @@
         <div class="record-toolbar">
           <a-input-search v-model="recordKeyword" placeholder="搜索记录名称或编码" style="width: 300px" @search="loadRecords" />
           <a-select v-model="recordStatusFilter" style="width: 120px" placeholder="状态筛选" allowClear @change="loadRecords">
+            <!-- 2026-12-02 修正选项值域：原 DRAFT/APPROVED/EFFECTIVE/DEPRECATED 与库中
+                 ACTIVE/DRAFT/DISABLED 不符，选「已生效」永远筛不到记录 -->
+            <a-select-option value="ACTIVE">生效</a-select-option>
             <a-select-option value="DRAFT">草稿</a-select-option>
-            <a-select-option value="APPROVED">已审批</a-select-option>
-            <a-select-option value="EFFECTIVE">已生效</a-select-option>
-            <a-select-option value="DEPRECATED">已作废</a-select-option>
+            <a-select-option value="DISABLED">停用</a-select-option>
           </a-select>
           <a-button type="primary" size="small" @click="showRecordModal"><a-icon type="plus" /> 新增记录</a-button>
           <a-button size="small" @click="showImportModal"><a-icon type="upload" /> 批量导入</a-button>
@@ -138,7 +139,25 @@ export default {
       recordColumns: [
         { title: '编码', dataIndex: 'recordCode', key: 'recordCode', width: 140, customRender: (t, r) => t || r.RECORD_CODE },
         { title: '名称', dataIndex: 'recordName', key: 'recordName', customRender: (t, r) => t || r.RECORD_NAME },
-        { title: '版本', dataIndex: 'version', key: 'version', width: 60, customRender: (t, r) => t || r.VERSION },
+        {
+          // 2026-12-03 改名：原来的「版本」显示的是 DG_MDM_RECORD.VERSION，
+          // 含义是「这条记录被修改过几次」（手工编辑、采集覆盖都累加），
+          // 与「映射版次」（MAPPING_VERSION，由第几版字段映射采集产生）完全是两个概念。
+          // 两者都叫「版本」极易误读，这里明确为「修改次数」。
+          title: '修改次数',
+          dataIndex: 'version',
+          key: 'version',
+          width: 90,
+          customRender: (t, r) => t || r.VERSION
+        },
+        {
+          // 映射版次：该数据由第几版字段映射产生，与「修改次数」相互独立
+          title: '映射版次',
+          dataIndex: 'mappingVersion',
+          key: 'mappingVersion',
+          width: 90,
+          customRender: (t) => (t === null || t === undefined ? '-' : 'V' + t)
+        },
         { title: '黄金', dataIndex: 'isGolden', key: 'isGolden', width: 80, scopedSlots: { customRender: 'isGolden' } },
         { title: '状态', dataIndex: 'status', key: 'status', width: 80, scopedSlots: { customRender: 'status' } },
         { title: '操作', key: 'action', width: 180, scopedSlots: { customRender: 'action' } }
@@ -537,8 +556,18 @@ export default {
     },
 
     // 工具方法
-    statusText(s) { const m = { DRAFT: '草稿', APPROVED: '已审批', EFFECTIVE: '已生效', DEPRECATED: '已作废' }; return m[s] || s },
-    statusColor(s) { const m = { DRAFT: '', APPROVED: 'blue', EFFECTIVE: 'green', DEPRECATED: 'red' }; return m[s] || '' }
+    // 2026-12-02 修正：原来的映射是 DRAFT/APPROVED/EFFECTIVE/DEPRECATED，
+    // 而记录表实际取值是 ACTIVE/DRAFT/DISABLED（见 MdmRecordManage.statusColor 与库中数据），
+    // 导致 ACTIVE 匹配不到 → 标签直接显示英文 "ACTIVE"、颜色回落成基础灰，
+    // 同时筛选下拉选「已生效」永远查不到数据。此处按实际值域重写。
+    statusText(s) {
+      const m = { ACTIVE: '生效', DRAFT: '草稿', DISABLED: '停用' }
+      return m[s] || s || '—'
+    },
+    statusColor(s) {
+      const m = { ACTIVE: 'green', DRAFT: '', DISABLED: 'red' }
+      return m[s] || ''
+    }
   }
 }
 </script>

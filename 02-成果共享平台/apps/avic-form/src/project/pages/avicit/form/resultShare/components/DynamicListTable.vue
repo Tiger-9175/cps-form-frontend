@@ -13,6 +13,7 @@
       :loading="loading"
       :scroll-x="{ enabled: true }"
       :row-config="{ isHover: true, keyField: 'id' }"
+      :sort-config="{ remote: true }"
       border
       size="small"
       show-overflow="title"

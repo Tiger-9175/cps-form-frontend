@@ -203,6 +203,9 @@ export default {
       this.selectedKey = key
       this.keyword = ''
       this.filters = []
+      // 换分类后原排序字段可能不存在，清空并回落默认排序
+      this.sortField = null
+      this.sortOrder = null
       await this.afterCategoryChange()
     },
     onFilterChange(q) {
@@ -222,8 +225,10 @@ export default {
       this.loadData()
     },
     onSortChange({ field, order }) {
-      this.sortField = field
-      this.sortOrder = order
+      // order 为 null 表示用户取消排序；此时清空，回落字段配置的默认排序
+      this.sortField = order ? field : null
+      this.sortOrder = order || null
+      this.pageNum = 1
       this.loadData()
     },
     async loadData() {

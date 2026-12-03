@@ -340,8 +340,10 @@ export default {
       categoryId: q.categoryId != null && q.categoryId !== '' ? q.categoryId : null,
       keyword: q.keyword || null,
       filters: Array.isArray(q.filters) ? q.filters.filter(f => f && f.fieldKey && f.op && (f.values || []).length) : [],
-      sortField: q.sortField || null,
-      sortOrder: q.sortOrder || null,
+      // ★ 后端 ResultQueryRequest 的字段名是 orderBy / orderDir；
+      //   之前传 sortField / sortOrder 会被忽略，表头排序箭头因此不生效。
+      orderBy: q.sortField || null,
+      orderDir: q.sortOrder || null,
       status: q.status || null,
       includeDeleted: q.includeDeleted || null,
       pageNum: q.pageNum || 1,

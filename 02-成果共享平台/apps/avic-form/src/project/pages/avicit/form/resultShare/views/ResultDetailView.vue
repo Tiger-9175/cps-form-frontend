@@ -137,6 +137,7 @@
 
 <script>
 import resultRecordService from '../data/resultRecordService'
+import resultFieldDefService from '../data/resultFieldDefService'
 import resultAttachmentService from '../data/resultAttachmentService'
 import AttachmentSlot from '../components/AttachmentSlot.vue'
 import AttachmentPreviewDrawer from '../components/AttachmentPreviewDrawer.vue'
@@ -241,9 +242,20 @@ export default {
       try {
         const data = await resultRecordService.getDetail(this.resultId)
         this.detail = data
-        // 字段定义（详情接口返回；缺失时回退到分类字段接口）
-        const defs = data.fieldDefs || data.fieldDefinitions || []
+        // 字段定义：后端详情接口（ResultRecordServiceImpl.detail）返回的键名是 fields，
+        // 历史/兼容命名 fieldDefs、fieldDefinitions 一并识别。
+        // ★ 之前只认 fieldDefs/fieldDefinitions，导致详情页永远拿不到字段定义，
+        //   「基本信息」被误判为“该类成果尚未配置展示字段”。
+        const defs = data.fieldDefs || data.fieldDefinitions || data.fields || []
         this.fieldDefs = (defs || []).map(normalizeFieldDef)
+        if (!this.fieldDefs.length && data.categoryId) {
+          // 兜底：详情接口未携带字段定义时，回退到分类字段接口
+          try {
+            this.fieldDefs = await resultFieldDefService.listByCategory(data.categoryId)
+          } catch (e) {
+            this.fieldDefs = []
+          }
+        }
         this.valuesMap = data.valuesMap || data.values || {}
         this.values = this.valuesMap
         // 附件：主链路走平台 OSS（与 AttachmentSlot 同一数据源），

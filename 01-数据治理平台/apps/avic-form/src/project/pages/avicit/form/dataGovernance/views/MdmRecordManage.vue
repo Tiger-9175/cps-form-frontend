@@ -36,6 +36,18 @@
         </a-select-option>
       </a-select>
 
+      <!-- 2026-12-03：按字段映射版次筛选（等于某版）。
+           版次来自采集视图的映射变更次数，用于区分「不同映射口径采出来的数据」。 -->
+      <span class="rm-label">版次</span>
+      <a-input-number
+        v-model="mappingVersion"
+        style="width: 110px"
+        :min="1"
+        :precision="0"
+        placeholder="等于某版"
+        @change="loadRecords"
+      />
+
       <a-input-search
         v-model="keyword"
         placeholder="编码 / 名称"
@@ -80,6 +92,13 @@
             >{{ t.tagName }}</a-tag>
           </template>
           <span v-else class="rm-muted">—</span>
+        </template>
+        <!-- 审计信息：更新人 + 更新时间（未更新过则回落创建人/创建时间） -->
+        <template slot="auditCell" slot-scope="text, record">
+          <div class="rm-audit" :title="auditFullTitle(record)">
+            <div class="rm-audit-user">{{ record.updateBy || record.createBy || '—' }}</div>
+            <div class="rm-audit-time">{{ shortTime(record.updateTime || record.createTime) }}</div>
+          </div>
         </template>
         <template slot="actions" slot-scope="text, record">
           <a @click="openEdit(record)">编辑</a>
@@ -285,6 +304,8 @@ export default {
       keyword: '',
       status: undefined,
       tagId: undefined,
+      // 2026-12-03：按字段映射版次筛选（等于某版）
+      mappingVersion: null,
       records: [],
       recordTags: {},
       loading: false,
@@ -352,10 +373,30 @@ export default {
         },
         { title: '来源', dataIndex: 'source', key: 'source', width: 90 },
         {
+          // 2026-12-03：字段映射版次（该数据由第几版映射采集产生）
+          // 配合筛选区的「版次」条件，可定位「某次改了映射之后采出来的数据」。
+          // 命名刻意用「映射版次」而不是「版次」，以区别于记录自身的「修改次数」(VERSION)，
+          // 两者含义完全不同、变化原因也不同。
+          title: '映射版次',
+          dataIndex: 'mappingVersion',
+          key: 'mappingVersion',
+          width: 80,
+          customRender: (t) => (t === null || t === undefined ? '-' : 'V' + t)
+        },
+        {
           title: '标签',
           key: 'tags',
           width: 180,
           scopedSlots: { customRender: 'tagCell' }
+        },
+        {
+          // 2026-12-01 新增：审计信息（双行显示 更新人 / 更新时间）
+          // 后端已补 CREATE_BY/UPDATE_BY 映射，这里让「谁改的」在列表上可见。
+          // 未更新过的记录回落显示创建人/创建时间。
+          title: '更新人',
+          key: 'audit',
+          width: 130,
+          scopedSlots: { customRender: 'auditCell' }
         }
       ]
       // 动态加可见业务字段
@@ -470,6 +511,8 @@ export default {
         const params = { domainId: this.domainId }
         if (this.keyword) params.keyword = this.keyword
         if (this.status) params.status = this.status
+        // 2026-12-03：版次筛选。指定历史版次时后端会回查版本快照还原当时的数据
+        if (this.mappingVersion) params.mappingVersion = this.mappingVersion
         const res = await get('/mdm/records', params)
         let list = (res && res.data) || []
         if (this.tagId) {
@@ -748,6 +791,25 @@ export default {
       if (s === 'DISABLED') return 'red'
       return ''
     },
+    /**
+     * 紧凑时间：2026-12-01 16:30:00 → 12-01 16:30
+     * 列表列宽有限，只保留月日时分；完整值放在 title 里。
+     */
+    shortTime(t) {
+      if (!t) return ''
+      const s = String(t)
+      const m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s)
+      if (m) return m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5]
+      return s.length > 11 ? s.slice(0, 11) : s
+    },
+    /** hover 提示：完整审计信息（谁创建/谁更新，各是什么时间） */
+    auditFullTitle(record) {
+      const cU = record.createBy || '—'
+      const cT = record.createTime || '—'
+      const uU = record.updateBy || '—'
+      const uT = record.updateTime || '—'
+      return '创建：' + cU + '  ' + cT + '\n更新：' + uU + '  ' + uT
+    },
     popupToBody() {
       return document.body
     }
@@ -800,6 +862,22 @@ export default {
 }
 .rm-muted {
   color: #bfbfbf;
+}
+/* 审计信息：更新人 + 更新时间（双行，行距紧凑但不拥挤） */
+.rm-audit {
+  line-height: 1.5;
+}
+.rm-audit-user {
+  font-size: 12px;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rm-audit-time {
+  font-size: 11px;
+  color: #94a3b8;
+  font-family: monospace;
 }
 .rm-field-hint {
   font-size: 12px;

@@ -56,6 +56,8 @@
           <a-divider type="vertical" />
           <a @click="openLogs(record)">同步日志</a>
           <a-divider type="vertical" />
+          <a @click="openVersions(record)">映射版本</a>
+          <a-divider type="vertical" />
           <a-popconfirm
             :title="'确定删除该采集视图？'"
             :get-popup-container="popupToBody"
@@ -204,6 +206,63 @@
       </a-table>
       <a-empty v-if="!logLoading && !logs.length" description="暂无同步记录" />
     </a-modal>
+
+    <!-- 字段映射版本历史（2026-12-03） -->
+    <a-modal
+      :visible="versionVisible"
+      title="字段映射版本历史"
+      :footer="null"
+      width="880px"
+      :style="{ top: '40px' }"
+      :body-style="{ maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' }"
+      @cancel="versionVisible = false"
+    >
+      <a-alert type="info" show-icon style="margin-bottom:12px">
+        <template slot="message">
+          字段映射内容变更会升版（只重存相同内容不升版）。
+          采集结果会打上对应版次，可在「主数据记录」按版次筛选，对比不同映射口径下的数据。
+        </template>
+      </a-alert>
+      <a-table
+        :columns="versionColumns"
+        :data-source="versions"
+        :loading="versionLoading"
+        :pagination="false"
+        row-key="versionNo"
+        size="small"
+      >
+        <template slot="verCell" slot-scope="text">
+          <a-tag>V{{ text }}</a-tag>
+        </template>
+        <template slot="verActions" slot-scope="text, record">
+          <a @click="viewVersionDetail(record)">查看映射</a>
+        </template>
+      </a-table>
+      <a-empty v-if="!versionLoading && !versions.length" description="暂无版本记录（保存映射后自动生成）" />
+    </a-modal>
+
+    <!-- 指定版次的映射详情 -->
+    <a-modal
+      :visible="versionDetailVisible"
+      :title="'映射详情 · V' + (versionDetail.versionNo || '')"
+      :footer="null"
+      width="780px"
+      :style="{ top: '40px' }"
+      :body-style="{ maxHeight: 'calc(100vh - 240px)', overflowY: 'auto' }"
+      @cancel="versionDetailVisible = false"
+    >
+      <a-alert v-if="versionDetail.changeDesc" type="info" show-icon style="margin-bottom:12px">
+        <template slot="message">{{ versionDetail.changeDesc }}</template>
+      </a-alert>
+      <a-table
+        :columns="mappingColumns"
+        :data-source="versionMappings"
+        :pagination="false"
+        row-key="sourceField"
+        size="small"
+      />
+    </a-modal>
+
   </div>
 </template>
 
@@ -242,14 +301,54 @@ export default {
       previewColumns: [],
       // 日志
       logVisible: false,
+      // 2026-12-03：字段映射版本历史
+      versionVisible: false,
+      versionLoading: false,
+      versions: [],
+      currentView: null,
+      versionDetailVisible: false,
+      versionDetail: {},
+      versionMappings: [],
       logLoading: false,
       logs: []
     }
   },
   computed: {
+    /** 版本历史表格列 */
+    versionColumns() {
+      return [
+        { title: '版次', dataIndex: 'versionNo', key: 'versionNo', width: 80,
+          scopedSlots: { customRender: 'verCell' } },
+        { title: '映射数', dataIndex: 'mappingCount', key: 'mappingCount', width: 80 },
+        { title: '变更说明', dataIndex: 'changeDesc', key: 'changeDesc' },
+        { title: '操作人', dataIndex: 'createBy', key: 'createBy', width: 110 },
+        { title: '时间', dataIndex: 'createTime', key: 'createTime', width: 160 },
+        { title: '操作', key: 'verActions', width: 90,
+          scopedSlots: { customRender: 'verActions' } }
+      ]
+    },
+    /** 某版映射详情表格列 */
+    mappingColumns() {
+      return [
+        { title: '来源字段', dataIndex: 'sourceField', key: 'sourceField', width: 190 },
+        { title: '目标字段', dataIndex: 'attrCode', key: 'attrCode', width: 190 },
+        { title: '转换表达式', dataIndex: 'transformExpr', key: 'transformExpr',
+          customRender: (t) => t || '-' }
+      ]
+    },
     columns() {
       return [
         { title: '视图名称', dataIndex: 'viewName', key: 'viewName', width: 200 },
+        {
+          // 2026-12-03：当前字段映射版次。
+          // 之前清单里看不到，必须点进「映射版本」才知道现在是第几版；
+          // 有了这一列，直接能看出「加完映射后有没有升版」。
+          title: '映射版次',
+          dataIndex: 'mappingVersion',
+          key: 'mappingVersion',
+          width: 100,
+          customRender: (t) => (t === null || t === undefined ? '-' : 'V' + t)
+        },
         {
           title: '来源 SQL',
           dataIndex: 'sourceSql',
@@ -304,6 +403,38 @@ export default {
     this.loadDomains()
   },
   methods: {
+    /** 打开映射版本历史（2026-12-03） */
+    async openVersions(record) {
+      this.currentView = record
+      this.versionVisible = true
+      this.versionLoading = true
+      try {
+        const res = await get('/mdm/source-views/' + record.id + '/mapping-versions')
+        this.versions = (res && res.data) || []
+      } catch (e) {
+        this.versions = []
+      } finally {
+        this.versionLoading = false
+      }
+    },
+    /** 查看某一版的映射明细 */
+    async viewVersionDetail(v) {
+      if (!this.currentView) return
+      try {
+        const res = await get('/mdm/source-views/' + this.currentView.id +
+                              '/mapping-versions/' + v.versionNo)
+        const d = (res && res.data) || {}
+        this.versionDetail = d
+        try {
+          this.versionMappings = JSON.parse(d.mappingsJson || '[]')
+        } catch (e) {
+          this.versionMappings = []
+        }
+        this.versionDetailVisible = true
+      } catch (e) {
+        this.$message.error('查询映射详情失败')
+      }
+    },
     async loadDomains() {
       try {
         const res = await get('/mdm/domains')

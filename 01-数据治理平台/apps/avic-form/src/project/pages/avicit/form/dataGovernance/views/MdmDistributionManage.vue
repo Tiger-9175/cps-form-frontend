@@ -110,6 +110,16 @@ export default {
         { title: '域编码', dataIndex: 'domainCode', key: 'domainCode', width: 160 },
         { title: '域名称', dataIndex: 'domainName', key: 'domainName', width: 200 },
         {
+          // 2026-12-03：该域当前对外提供的映射版次。
+          // 开放接口地址是固定的，版次通过 ?mappingVersion=N 指定；
+          // 这里标出当前版，便于消费方知道「默认拿到的是哪一版的数据」。
+          title: '映射版次',
+          dataIndex: 'mappingVersion',
+          key: 'mappingVersion',
+          width: 100,
+          customRender: (t) => (t === null || t === undefined ? '未采集' : 'V' + t)
+        },
+        {
           title: '开放接口地址',
           key: 'api',
           scopedSlots: { customRender: 'apiCell' }
@@ -149,7 +159,23 @@ export default {
       this.loading = true
       try {
         const res = await get('/mdm/domains')
-        this.domains = (res && res.data) || []
+        const list = (res && res.data) || []
+        // 2026-12-03：补充映射版次。
+        // MAPPING_VERSION 在采集视图上（DG_MDM_SOURCE_VIEW），域对象本身没有这个字段，
+        // 所以再取一次视图列表，按 domainId 挂到域上，供列表展示「当前开放的是第几版」。
+        try {
+          const vr = await get('/mdm/source-views')
+          const map = {}
+          ;((vr && vr.data) || []).forEach(v => {
+            map[v.domainId] = v.mappingVersion
+          })
+          list.forEach(d => {
+            d.mappingVersion = map[d.id]
+          })
+        } catch (e) {
+          // 取版次失败不影响主列表展示
+        }
+        this.domains = list
       } catch (e) {
         this.domains = []
       } finally {
