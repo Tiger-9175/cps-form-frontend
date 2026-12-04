@@ -17,6 +17,12 @@
       </div>
 
       <div class="msg-bubble">
+        <div v-if="attachments.length" class="msg-files">
+          <span v-for="(f, i) in attachments" :key="f.uploadFileId || ('f-' + i)" class="msg-file" :title="f.fileName">
+            <a-icon type="paper-clip" />
+            {{ f.fileName || '附件' }}
+          </span>
+        </div>
         <div v-if="isUser" class="msg-plain">{{ message.content }}</div>
         <div v-else class="msg-markdown" v-html="html"></div>
         <span v-if="streaming" class="blink-cursor"></span>
@@ -86,6 +92,18 @@ export default {
     showTime() {
       // 流式过程中不显示时间（此时还没有落库时间）
       return !this.streaming && !!this.message.createTime
+    },
+    /** 提问携带的附件（后端以 JSON 字符串落库，本地临时消息为数组） */
+    attachments() {
+      const raw = this.message.attachments
+      if (!raw) return []
+      if (Array.isArray(raw)) return raw
+      try {
+        const arr = JSON.parse(raw)
+        return Array.isArray(arr) ? arr : []
+      } catch (e) {
+        return []
+      }
     }
   },
   beforeDestroy() {
@@ -194,6 +212,28 @@ export default {
 }
 .msg-plain {
   white-space: pre-wrap;
+}
+.msg-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.msg-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .msg-markdown ::v-deep p.md-p {
   margin: 0 0 6px;

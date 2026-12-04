@@ -110,6 +110,8 @@
         :streaming="streaming"
         :disabled-tip="disabledTip"
         :placeholder="placeholder"
+        :agent-id="currentAgent ? currentAgent.id : null"
+        :allow-attachment="allowAttachment"
         @send="onSend"
         @stop="onStop"
       />
@@ -174,6 +176,10 @@ export default {
       if (!this.currentAgent) return false
       return this.currentAgent.chatEnabled !== false
     },
+    /** 是否允许上传附件：管理员按 Dify 应用能力配置，默认不允许 */
+    allowAttachment() {
+      return this.chatEnabled && !!(this.currentAgent && this.currentAgent.allowAttachment)
+    },
     hasMore() {
       return this.conversations.length < this.total
     },
@@ -190,6 +196,7 @@ export default {
     placeholder() {
       if (!this.currentAgent) return '请先选择智能体'
       if (!this.chatEnabled) return '该智能体暂不支持平台内对话'
+      if (this.allowAttachment) return '输入问题，或点击回形针上传附件（可只发附件），Enter 发送'
       return '输入你的问题，Enter 发送，Shift + Enter 换行'
     }
   },
@@ -399,8 +406,15 @@ export default {
     },
 
     // ===== 流式对话 =====
-    async onSend(text) {
+    async onSend(text, attachments) {
       if (!this.currentAgent || !this.chatEnabled || this.streaming) return
+      const files = attachments || []
+      // 允许「只发附件」：Dify 工作流常以文件作为唯一输入
+      if (!text && !files.length) return
+      if (files.length && !this.allowAttachment) {
+        this.$message.warning('该智能体未开启附件上传')
+        return
+      }
       const conversationId = await this.ensureConversation()
       if (!conversationId) {
         this.$message.error('会话创建失败，请稍后重试')
@@ -413,6 +427,8 @@ export default {
         role: 'USER',
         content: text,
         status: 'SUCCESS',
+        // 本地回显附件（后端落库后历史回放同样能取到）
+        attachments: files.length ? files.map(f => ({ uploadFileId: f.uploadFileId, fileName: f.fileName })) : null,
         createTime: this.nowText()
       }
       const assistantMessage = {
@@ -430,7 +446,7 @@ export default {
       this.scrollToBottom()
 
       const self = this
-      this.streamHandle = agentChatService.streamChat(conversationId, text, function (event) {
+      this.streamHandle = agentChatService.streamChat(conversationId, text, files, function (event) {
         self.handleStreamEvent(event, assistantMessage, userMessage)
       })
 
@@ -452,7 +468,7 @@ export default {
           const raw = (err && err.message) || ''
           // 网关不支持流式（Failed to fetch / 首包超时 / 返回非 SSE）→ 自动降级为一次性返回
           if (/Failed to fetch|网络请求未到达|超时|不是流式响应|NetworkError|Load failed/i.test(raw)) {
-            self.syncFallback(conversationId, text, assistantMessage, raw)
+            self.syncFallback(conversationId, text, files, assistantMessage, raw)
             return
           }
           self.markFailed(assistantMessage, raw || '网络异常，回答中断')
@@ -469,11 +485,11 @@ export default {
      * 触发条件：fetch 层面失败（网关不支持 SSE/超时/返回非流式），
      * 此时前端拿不到任何增量，只能整段替换占位消息。
      */
-    syncFallback(conversationId, question, assistantMessage, reason) {
+    syncFallback(conversationId, question, attachments, assistantMessage, reason) {
       const self = this
       console.warn('[agent-chat] 流式失败，自动降级为非流式：', reason)
       this.$message.warning('流式返回不可用，正在切换为完整返回…')
-      agentChatService.chatSync(conversationId, question)
+      agentChatService.chatSync(conversationId, question, attachments)
         .then(function (res) {
           const data = (res && res.data) || {}
           assistantMessage.content = data.answer || ''

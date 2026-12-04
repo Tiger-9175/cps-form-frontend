@@ -173,6 +173,14 @@
             <a-input v-model="form.difyBaseUrl" placeholder="如 http://168.168.2.62/v1（留空使用全局配置）" />
             <div class="form-tip">不带协议时会自动补 http://，尾部斜杠会被自动去掉。</div>
           </a-form-item>
+          <a-form-item label="允许上传附件">
+            <a-switch v-model="form.allowAttachment" />
+            <span class="form-switch-text">开启后，用户在平台内对话时可附带文件</span>
+            <div class="form-tip">
+              部分 Dify 工作流以附件作为输入（如上传文档后解析、总结），需按该应用的编排人工开启；
+              关闭时对话界面不显示上传入口，后端也会拒绝附件请求。
+            </div>
+          </a-form-item>
         </template>
 
         <div class="form-section-title">高级设置（可选）</div>
@@ -356,6 +364,8 @@ export default {
         agentUrl: '',
         difyAppKey: '',
         difyBaseUrl: '',
+        // 默认不允许上传附件：只有确认 Dify 应用支持附件输入后才由管理员开启
+        allowAttachment: false,
         systemPrompt: '',
         capabilities: []
       }
@@ -569,6 +579,7 @@ export default {
         // 详情接口只返回脱敏密钥（app-xxxx******），回填会把它当成新密钥提交，故留空表示不修改
         difyAppKey: '',
         difyBaseUrl: agent.difyBaseUrl || '',
+        allowAttachment: agent.allowAttachment === true,
         systemPrompt: agent.systemPrompt || '',
         capabilities: this.parseCapabilities(agent.capabilities)
       }
@@ -619,6 +630,8 @@ export default {
         agentUrl: url || undefined,
         difyAppKey: appKey || undefined,
         difyBaseUrl: (this.form.difyBaseUrl || '').trim() || undefined,
+        // 附件开关仅在平台内对话模式有意义；显式传布尔值，后端据此落 Y/N
+        allowAttachment: this.form.accessMode === 'EMBED_CHAT' && !!this.form.allowAttachment,
         systemPrompt: this.form.systemPrompt || undefined,
         capabilities: this.form.capabilities && this.form.capabilities.length
           ? JSON.stringify(this.form.capabilities)
@@ -783,6 +796,11 @@ a.danger {
   margin-top: 6px;
   font-size: 12px;
   color: #8c8c8c;
+}
+.form-switch-text {
+  margin-left: 10px;
+  font-size: 13px;
+  color: #595959;
 }
 .form-body {
   max-height: calc(100vh - 180px);
