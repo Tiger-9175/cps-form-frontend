@@ -1,0 +1,154 @@
+/**
+ * 人机交互界面（使用弹窗）按钮统一主题：圆角 + 立体
+ *
+ * 为什么单独抽成全局样式：
+ *   antd 的按钮是子组件渲染的，scoped 样式必须靠 ::v-deep 穿透，且弹窗 / 抽屉会
+ *   Portal 到 body，按组件作用域写很容易漏。这里用 `.hci-ui` 作为作用域类，
+ *   挂在弹窗的 wrapClassName 与聊天根节点上，一处定义、所有按钮统一。
+ *
+ * 视觉口径：
+ *   · 圆角 10px（小号 9px），与气泡、输入框的 12px 圆角同一套圆角语言；
+ *   · 立体感 = 顶部高光内阴影 + 底部暗边 + 外部柔和投影，hover 上浮 1px、active 下压 1px；
+ *   · 主按钮用模块既有的紫色渐变，文字加极轻投影，保证在浅色弹窗里有"凸起"质感。
+ */
+
+.hci-ui .ant-btn {
+  border-radius: 10px;
+  border: 1px solid #dbe3ee;
+  background-image: linear-gradient(180deg, #ffffff 0%, #f4f6fa 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 2px 4px rgba(15, 23, 42, 0.08);
+  color: #3b4a60;
+  font-weight: 500;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.16s ease, box-shadow 0.16s ease,
+    border-color 0.16s ease, color 0.16s ease, background-image 0.16s ease;
+}
+
+.hci-ui .ant-btn-sm {
+  border-radius: 9px;
+}
+
+.hci-ui .ant-btn:not([disabled]):hover,
+.hci-ui .ant-btn:not([disabled]):focus {
+  color: #6d28d9;
+  border-color: #cdbdfb;
+  background-image: linear-gradient(180deg, #ffffff 0%, #f1ecfe 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 10px rgba(109, 40, 217, 0.16);
+  transform: translateY(-1px);
+}
+
+.hci-ui .ant-btn:not([disabled]):active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.16);
+}
+
+/* 主按钮：紫色渐变 + 内高光 + 底部暗边 */
+.hci-ui .ant-btn-primary {
+  border-color: #6d28d9;
+  background-image: linear-gradient(180deg, #a78bfa 0%, #7c3aed 52%, #6d28d9 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(49, 20, 94, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -2px 0 rgba(67, 26, 120, 0.5),
+    0 4px 10px rgba(109, 40, 217, 0.3);
+}
+
+.hci-ui .ant-btn-primary:not([disabled]):hover,
+.hci-ui .ant-btn-primary:not([disabled]):focus {
+  border-color: #7c3aed;
+  background-image: linear-gradient(180deg, #b39bfb 0%, #8b5cf6 52%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(67, 26, 120, 0.5),
+    0 6px 14px rgba(109, 40, 217, 0.35);
+}
+
+/* 危险操作（删除 / 清空）同样立体，但用红色系 */
+.hci-ui .ant-btn-danger {
+  border-color: #dc2626;
+  background-image: linear-gradient(180deg, #f87171 0%, #ef4444 55%, #dc2626 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(127, 29, 29, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(127, 29, 29, 0.45),
+    0 4px 10px rgba(220, 38, 38, 0.28);
+}
+
+.hci-ui .ant-btn-danger:not([disabled]):hover,
+.hci-ui .ant-btn-danger:not([disabled]):focus {
+  color: #ffffff;
+  border-color: #ef4444;
+  background-image: linear-gradient(180deg, #fca5a5 0%, #f87171 55%, #ef4444 100%);
+}
+
+/* 禁用态：去掉立体感，避免"看起来还能按" */
+.hci-ui .ant-btn[disabled],
+.hci-ui .ant-btn.ant-btn-disabled {
+  background-image: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  border-color: #e5eaf1;
+  color: #b6c0cd;
+  box-shadow: none;
+  text-shadow: none;
+  transform: none;
+}
+
+.hci-ui .ant-btn-primary[disabled],
+.hci-ui .ant-btn-primary.ant-btn-disabled {
+  background-image: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+  border-color: #cbd5e1;
+  color: #ffffff;
+}
+
+.hci-ui .ant-btn-danger[disabled],
+.hci-ui .ant-btn-danger.ant-btn-disabled {
+  background-image: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+  border-color: #e2e8f0;
+  color: #c2ccd9;
+}
+
+/* 文字按钮（如"加载更多"）不参与立体，只保留圆角悬停底 */
+.hci-ui .ant-btn-link {
+  border-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  color: #7c3aed;
+  border-radius: 8px;
+}
+
+.hci-ui .ant-btn-link:not([disabled]):hover,
+.hci-ui .ant-btn-link:not([disabled]):focus {
+  background-color: #f5f3ff;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+/* 纯图标按钮：保持正方形比例 + 圆角 */
+.hci-ui .ant-btn-icon-only {
+  border-radius: 10px;
+}
+
+.hci-ui .ant-btn-sm.ant-btn-icon-only {
+  border-radius: 9px;
+}
+
+/* 弹窗右上角关闭按钮：同圆角语言，悬停才出现浅底 */
+.hci-ui .ant-modal-close {
+  border-radius: 10px;
+  color: #64748b;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.hci-ui .ant-modal-close:hover {
+  background-color: #f1f5f9;
+  color: #6d28d9;
+}
