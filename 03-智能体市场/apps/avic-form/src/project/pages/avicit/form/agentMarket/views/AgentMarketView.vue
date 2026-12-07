@@ -73,14 +73,24 @@
           <!-- 全部区：完整卡片 -->
           <div class="agent-card-grid" v-else-if="sec.list.length">
             <div class="agent-card" v-for="agent in sec.list" :key="agent.id" @click="onCardClick(agent)">
+              <!-- 性能提示：只挂在超市的卡上（同事的卡没有算力口径） -->
+              <span
+                v-if="agent.__supermarket && capacityOf(agent)"
+                class="card-status"
+                :class="capacityClass(capacityOf(agent))"
+                :title="capacityOf(agent).reason || ''"
+              >{{ capacityLabel(capacityOf(agent)) }}</span>
               <div class="card-top">
                 <div class="agent-avatar" :style="{ background: avatarGradient(agent.agentName) }">{{ (agent.agentName || 'A').charAt(0) }}</div>
                 <div class="card-title-wrap">
                   <div class="card-title">{{ agent.agentName }}</div>
                   <a-tag v-if="agent.category" class="card-type-tag" color="purple">{{ agent.category }}</a-tag>
-                  <a-tag v-if="isExternalAgent(agent)" class="card-type-tag" color="blue">外部打开</a-tag>
+                  <template v-if="agent.__supermarket">
+                    <a-tag class="card-type-tag" :color="agent.smMode === 'sso' ? 'green' : 'default'">{{ smModeText(agent) }}</a-tag>
+                  </template>
+                  <a-tag v-else-if="isExternalAgent(agent)" class="card-type-tag" color="blue">外部打开</a-tag>
                 </div>
-                <div class="card-top-actions">
+                <div class="card-top-actions" v-if="!agent.__supermarket">
                   <a-tooltip v-if="isExternalAgent(agent)" title="查看详情与评论">
                     <a-icon class="card-action-icon" type="info-circle" @click.stop="openDetail(agent)" />
                   </a-tooltip>
@@ -97,14 +107,27 @@
                 </div>
               </div>
               <div class="card-desc">{{ agent.description || '暂无描述' }}</div>
-              <div class="card-stats">
+              <!-- 超市卡片没有评分/评论/使用次数口径，整行不显示，避免摆一排 0 让人误解 -->
+              <div class="card-stats" v-if="!agent.__supermarket">
                 <span class="stat" v-if="agent.rating > 0"><a-icon type="star" theme="filled" /> {{ formatRating(agent.rating) }}</span>
                 <span class="stat" v-else><a-icon type="star" /> 暂无评分</span>
                 <span class="stat"><a-icon type="fire" /> {{ agent.useCount || 0 }} 次使用</span>
                 <span class="stat"><a-icon type="message" /> {{ agent.reviewCount || 0 }} 评论</span>
               </div>
+              <div class="card-stats" v-else-if="capacityOf(agent)">
+                <span class="stat" v-if="capacityOf(agent).capacity > 0">
+                  <a-icon type="dashboard" /> {{ capacityOf(agent).used }}/{{ capacityOf(agent).capacity }} 槽位
+                </span>
+                <span class="stat" v-if="capacityOf(agent).waiting > 0">
+                  <a-icon type="hourglass" /> {{ capacityOf(agent).waiting }} 个排队
+                </span>
+                <span class="stat" v-if="capacityOf(agent).etaSeconds > 0">
+                  预计 {{ Math.ceil(capacityOf(agent).etaSeconds / 60) }} 分钟
+                </span>
+              </div>
               <div class="card-footer">
-                <span class="card-meta">{{ agent.publisherName || '数据治理团队' }} · 编辑于 {{ formatDate(agent.updateTime) }}</span>
+                <span class="card-meta" v-if="agent.__supermarket">智能体超市 · 平台预置</span>
+                <span class="card-meta" v-else>{{ agent.publisherName || '数据治理团队' }} · 编辑于 {{ formatDate(agent.updateTime) }}</span>
                 <span class="card-arrow">&rarr;</span>
               </div>
             </div>
@@ -398,6 +421,10 @@ import AgentChatView from './AgentChatView.vue'
 // 弹窗内按钮统一主题（圆角 + 立体）；全局类 .hci-ui 挂到弹窗 wrapClassName 上
 import '../styles/hci-buttons.css'
 import { currentUserId, currentUserName, syncCurrentUserFromServer } from '../utils/userContext'
+// 超市的 10 张卡：独立后端（/api/form/agent-market/*），与同事的 /api/form 各走各的
+import { listSupermarket, listCapacity } from '../data/supermarketService'
+import { openSupermarket, isSupermarket, modeText } from '../utils/agentSso'
+import { capacityClass, capacityLabel, toCapacityMap } from '../utils/capacity'
 
 export default {
   name: 'AgentMarketView',
@@ -426,7 +453,12 @@ export default {
       reviewQuickVisible: false,
       reviewTotal: 0,
       reviewPage: 1,
-      reviewForm: { rating: 0, content: '' }
+      reviewForm: { rating: 0, content: '' },
+      // 超市（我的那 10 张卡）的目录与运行状态，和同事的 agents 完全分开
+      supermarketItems: [],
+      capacityMap: {},
+      capacityTimer: null,
+      capacityWarning: ''
     }
   },
   computed: {
@@ -462,6 +494,37 @@ export default {
       return this.filteredAgents.filter(a => !this.isFavorited(a.id))
     },
     /**
+     * 超市卡片归一成同事的卡片结构。
+     *
+     * <p>这样做的好处：模板、样式、栅格全部沿用同事那一套，不需要第二套卡片组件，
+     * 视觉上就是同一片目录；两者的差别只在「点击后走哪条链路」和「有没有性能提示」。</p>
+     */
+    supermarketCards() {
+      return (this.supermarketItems || []).map(item => ({
+        __supermarket: true,
+        // id 用 code 前缀：同事的卡是数据库主键，两者混在一张网格里不能撞
+        id: 'sm-' + item.code,
+        agentCode: item.code,
+        agentName: item.name,
+        category: item.category,
+        description: item.description,
+        smMode: item.mode,
+        sortNo: item.sortNo || 0
+      }))
+    },
+    /** 超市卡片的搜索/分类过滤（与同事的 filteredAgents 同口径） */
+    filteredSupermarket() {
+      const kw = this.keyword.trim().toLowerCase()
+      const cat = this.category
+      return this.supermarketCards.filter(a => {
+        if (cat && a.category !== cat) return false
+        if (!kw) return true
+        return (a.agentName || '').toLowerCase().includes(kw) ||
+          (a.description || '').toLowerCase().includes(kw) ||
+          (a.category || '').toLowerCase().includes(kw)
+      })
+    },
+    /**
      * 应用模式：优先用后端返回的 accessMode；
      * 老数据为 null 时按历史约定兜底（有密钥 → 平台内对话，否则按地址打开）。
      */
@@ -487,13 +550,13 @@ export default {
       return this.accessMode === 'EMBED_CHAT'
         && !!(this.currentAgent && this.currentAgent.chatEnabled !== false)
     },
-    // 上下分区：收藏在前，未收藏在后
+    // 上下分区：收藏在前，未收藏在后；超市的卡不进收藏（收藏表按主键归档，两者不混）
     sections() {
       const secs = []
       if (this.favoritedAgents.length) {
         secs.push({ key: 'fav', title: '我的收藏', list: this.favoritedAgents })
       }
-      secs.push({ key: 'all', title: '所有智能体', list: this.unfavoritedAgents })
+      secs.push({ key: 'all', title: '所有智能体', list: this.filteredSupermarket.concat(this.unfavoritedAgents) })
       return secs
     }
   },
@@ -508,6 +571,10 @@ export default {
     this.fetchList()
     this.loadFavorites()
     this.loadTags()
+    // 超市的目录与状态：独立后端，失败不影响同事的目录
+    this.loadSupermarket()
+    this.loadCapacity()
+    this.startCapacityTimer()
     this.startUserWatch()
   },
   // 门户在 SPA 内切换账号时不会重新 mount，页面重新激活时校验用户是否已变
@@ -516,6 +583,7 @@ export default {
   },
   beforeDestroy() {
     this.stopUserWatch()
+    this.stopCapacityTimer()
   },
   methods: {
     async fetchList() {
@@ -536,6 +604,69 @@ export default {
       } catch (e) {
         /* 忽略，保留空分类 */
       }
+    },
+    /**
+     * 拉超市目录。
+     *
+     * <p>后端没升级、网络不通、跨域被拦——任何一种都只让「我的 10 张卡」不显示，
+     * 同事的目录照常工作。所以这里静默失败，只在控制台留一行，不弹错误提示。</p>
+     */
+    async loadSupermarket() {
+      try {
+        const items = await listSupermarket()
+        this.supermarketItems = items
+        // 超市的分类可能不在同事的标签表里，补进筛选下拉，否则按分类筛不到这 10 张
+        const extra = []
+        items.forEach(i => {
+          if (i.category && this.categories.indexOf(i.category) < 0) extra.push(i.category)
+        })
+        if (extra.length) this.categories = this.categories.concat(extra)
+      } catch (e) {
+        this.supermarketItems = []
+      }
+    },
+    /** 拉运行状态（只对超市卡片有意义；同事的卡没有算力口径） */
+    async loadCapacity() {
+      try {
+        const list = await listCapacity()
+        if (!list.length) {
+          this.capacityWarning = '运行状态未启用，卡片不显示忙闲'
+          this.capacityMap = {}
+          return
+        }
+        this.capacityMap = toCapacityMap(list)
+        this.capacityWarning = ''
+      } catch (e) {
+        // 拿不到最新状态时解除拦截：旧值不能再用来拦人
+        const cleared = {}
+        Object.keys(this.capacityMap).forEach(code => {
+          cleared[code] = Object.assign({}, this.capacityMap[code], { blocked: false })
+        })
+        this.capacityMap = cleared
+        this.capacityWarning = ''
+      }
+    },
+    startCapacityTimer() {
+      this.stopCapacityTimer()
+      this.capacityTimer = setInterval(() => {
+        this.loadCapacity()
+      }, 60000)
+    },
+    stopCapacityTimer() {
+      if (this.capacityTimer) {
+        clearInterval(this.capacityTimer)
+        this.capacityTimer = null
+      }
+    },
+    /** 某张超市卡的运行状态 */
+    capacityOf(agent) {
+      return agent && agent.agentCode ? this.capacityMap[agent.agentCode] : null
+    },
+    capacityClass,
+    capacityLabel,
+    /** 超市卡片的模式角标文案 */
+    smModeText(agent) {
+      return modeText(agent && agent.smMode)
     },
     onCategorySelect({ key }) {
       this.category = key || ''
@@ -595,6 +726,11 @@ export default {
      */
     onCardClick(agent) {
       if (!agent) return
+      // 超市的卡走自己的链路（签票→IdP→免密进入），不参与同事的三模式判定
+      if (isSupermarket(agent)) {
+        openSupermarket(agent, { message: this.$message, capacity: this.capacityOf(agent) })
+        return
+      }
       const mode = this.modeOf(agent)
       if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') {
         if (!agent.agentUrl) {
@@ -997,6 +1133,7 @@ export default {
   gap: 16px;
 }
 .agent-card {
+  position: relative;
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -1005,10 +1142,37 @@ export default {
   transition: all 0.2s;
   box-shadow: 0 1px 3px rgba(22, 50, 79, 0.04);
 }
+/* 性能提示角标：右上角小圆点 + 文字，绿=可用 黄=较忙 红=已满 灰=离线/未知 */
+.card-status {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1;
+  color: #8c8c8c;
+}
+.card-status::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-right: 3px;
+  background: currentColor;
+}
+.card-status.is-ok {
+  color: #389e0d;
+}
+.card-status.is-busy {
+  color: #d48806;
+}
+.card-status.is-full {
+  color: #cf1322;
+}
 .agent-card:hover {
   border-color: #8b5cf6;
-  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.12);
-  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.12);  transform: translateY(-2px);
 }
 /* 完整卡片等高，footer 贴底，避免描述长短导致高低参差 */
 .agent-card:not(.compact-card) {

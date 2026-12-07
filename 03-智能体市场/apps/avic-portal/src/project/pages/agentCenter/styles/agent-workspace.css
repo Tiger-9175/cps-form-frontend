@@ -1,0 +1,39 @@
+.agent-workspace {
+  --agent-ink: #152c42;
+  --agent-muted: #536a7e;
+  --agent-border: #dbe5ee;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: clamp(14px, 2vw, 32px);
+  background: #f3f7fa;
+  color: var(--agent-ink);
+}
+
+.agent-workspace .workspace-heading h2 {
+  margin: 0 0 6px;
+  color: var(--agent-ink);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.agent-workspace .workspace-heading .subtitle {
+  margin: 0;
+  color: var(--agent-muted);
+  font-size: 13px;
+}
+
+.agent-workspace .workspace-toolbar {
+  padding: 12px 14px;
+  border: 1px solid var(--agent-border);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.agent-workspace .listing-type {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #eaf2f9;
+  color: #244f73;
+}

@@ -95,13 +95,13 @@
     <!-- 新建 / 编辑抽屉 -->
     <a-drawer
       :visible="formVisible"
-      :title="editingId ? '编辑智能体' : '新建智能体（绑定 Dify 应用）'"
+      :title="editingId ? '编辑智能体' : '新建智能体'"
       width="620"
       :mask-closable="false"
       wrapClassName="agent-form-drawer"
       @close="formVisible = false"
     >
-      <div class="register-tip" v-if="!editingId">
+      <div class="register-tip" v-if="!editingId && form.accessMode === 'EMBED_CHAT'">
         <a-icon type="info-circle" style="color:#8b5cf6" />
         填写智能体访问地址（如 Dify 分享链接 <code>http://localhost/workflow/xxx</code>），并绑定该 Dify 应用的 API Key（<code>app-xxx</code>），这样用户在市场里可直接在平台内对话。
       </div>
@@ -121,10 +121,21 @@
 
         <div class="form-section-title">访问配置</div>
         <a-form-item label="应用模式">
-          <a-radio-group v-model="form.accessMode" button-style="solid">
+          <!-- 超市应用和普通智能体使用不同的启动服务，已有记录不可跨目录转换。 -->
+          <a-radio-group
+            v-model="form.accessMode"
+            button-style="solid"
+            :disabled="editingId && form.accessMode === 'MARKET_TOOL'"
+          >
             <a-radio-button value="EXTERNAL_BROWSER">系统浏览器打开</a-radio-button>
             <a-radio-button value="NEW_TAB">当前浏览器新页签</a-radio-button>
             <a-radio-button value="EMBED_CHAT">平台内对话</a-radio-button>
+            <a-radio-button
+              value="MARKET_TOOL"
+              :disabled="!!editingId && form.accessMode !== 'MARKET_TOOL'"
+            >
+              超市应用
+            </a-radio-button>
           </a-radio-group>
           <div class="form-tip">
             <template v-if="form.accessMode === 'EXTERNAL_BROWSER'">
@@ -133,6 +144,9 @@
             <template v-else-if="form.accessMode === 'NEW_TAB'">
               点击使用时在当前浏览器打开新页签。
             </template>
+            <template v-else-if="form.accessMode === 'MARKET_TOOL'">
+              发布后通过 CPS 启动。可直达应用，也可使用已登记的 CPS 免密客户端。
+            </template>
             <template v-else>
               在平台内以对话窗体使用，需要绑定 Dify 应用密钥。
             </template>
@@ -140,16 +154,33 @@
         </a-form-item>
 
         <template v-if="form.accessMode !== 'EMBED_CHAT'">
-          <a-form-item label="智能体访问地址" :validate-status="errors.agentUrl ? 'error' : ''" :help="errors.agentUrl">
+          <a-form-item
+            label="智能体访问地址"
+            :required="form.accessMode === 'MARKET_TOOL'"
+            :validate-status="errors.agentUrl ? 'error' : ''"
+            :help="errors.agentUrl"
+          >
             <a-input v-model="form.agentUrl" placeholder="如 http://168.168.2.62/workflow/xxx（可留空，之后补充）" />
             <div class="form-tip">
               <a v-if="form.agentUrl" @click="previewUrl">在新窗口预览</a>
+              <span v-else-if="form.accessMode === 'MARKET_TOOL'">填写应用入口，免密不可用时可通过此地址登录。</span>
               <span v-else>可留空；填写后能预览该地址是否可访问</span>
             </div>
           </a-form-item>
         </template>
 
-        <template v-else>
+        <!-- 此值对应 cps-oidc 的客户端注册键，保存到 DG_AGENT.MARKET_CLIENT_ID。 -->
+        <a-form-item
+          v-if="form.accessMode === 'MARKET_TOOL'"
+          label="CPS 免密客户端 ID"
+          :validate-status="errors.marketClientId ? 'error' : ''"
+          :help="errors.marketClientId"
+        >
+          <a-input v-model="form.marketClientId" :max-length="128" placeholder="留空时直接打开应用" />
+          <div class="form-tip">填写已在 CPS 身份服务登记的客户端 ID。</div>
+        </a-form-item>
+
+        <template v-if="form.accessMode === 'EMBED_CHAT'">
           <a-form-item
             label="Dify 应用密钥"
             :validate-status="errors.difyAppKey ? 'error' : ''"
@@ -362,6 +393,7 @@ export default {
         // 默认平台内对话；可切换为外部浏览器/新页签
         accessMode: 'EMBED_CHAT',
         agentUrl: '',
+        marketClientId: '',
         difyAppKey: '',
         difyBaseUrl: '',
         // 默认不允许上传附件：只有确认 Dify 应用支持附件输入后才由管理员开启
@@ -378,7 +410,7 @@ export default {
     async fetchList() {
       this.loading = true
       try {
-        // 管理页固定展示全量智能体；能否进入本页由门户菜单权限决定
+        // 维护页同时查询普通智能体和超市应用，公开目录仍按各自的接口取数。
         const params = {
           pageNum: this.page,
           pageSize: this.size,
@@ -576,6 +608,7 @@ export default {
         // 老数据没有 accessMode：有密钥按平台内对话，否则按地址打开
         accessMode: agent.accessMode || (agent.chatEnabled !== false ? 'EMBED_CHAT' : 'NEW_TAB'),
         agentUrl: agent.agentUrl || '',
+        marketClientId: agent.marketClientId || '',
         // 详情接口只返回脱敏密钥（app-xxxx******），回填会把它当成新密钥提交，故留空表示不修改
         difyAppKey: '',
         difyBaseUrl: agent.difyBaseUrl || '',
@@ -603,10 +636,18 @@ export default {
       if (!this.form.agentName || !this.form.agentName.trim()) {
         e.agentName = '请输入智能体名称'
       }
-      // 访问配置一律不必填：只在填写时校验格式，避免把无效值写进库
+      // 超市应用必须填写访问地址，其他模式在填写时校验地址格式。
       const url = (this.form.agentUrl || '').trim()
       if (url && !/^https?:\/\//i.test(url)) {
         e.agentUrl = '访问地址需以 http:// 或 https:// 开头（可留空）'
+      }
+      const marketTool = this.form.accessMode === 'MARKET_TOOL'
+      const marketClientId = (this.form.marketClientId || '').trim()
+      if (marketTool && !url) {
+        e.agentUrl = '请输入应用访问地址'
+      }
+      if (marketTool && marketClientId && !/^[A-Za-z0-9_.-]{1,128}$/.test(marketClientId)) {
+        e.marketClientId = '请输入有效的客户端 ID'
       }
       const appKey = (this.form.difyAppKey || '').trim()
       if (appKey && appKey.indexOf('*') >= 0) {
@@ -628,6 +669,10 @@ export default {
         description: this.form.description,
         accessMode: this.form.accessMode || 'EMBED_CHAT',
         agentUrl: url || undefined,
+        // 编辑超市应用时提交空字符串可解除免密绑定，普通智能体不提交该字段。
+        marketClientId: marketTool ? marketClientId : undefined,
+        // 新建超市应用先进入草稿，由维护人员核对后在列表中发布。
+        status: marketTool && !this.editingId ? 'DRAFT' : undefined,
         difyAppKey: appKey || undefined,
         difyBaseUrl: (this.form.difyBaseUrl || '').trim() || undefined,
         // 附件开关仅在平台内对话模式有意义；显式传布尔值，后端据此落 Y/N
