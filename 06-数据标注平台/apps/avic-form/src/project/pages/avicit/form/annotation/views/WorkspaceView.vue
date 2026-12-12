@@ -48,6 +48,15 @@
               @input="onBoxes"
             />
 
+            <PolygonAnnotator
+              v-else-if="item.dataType === 'IMAGE' && item.taskType === 'SEG'"
+              :src="item.fileUrl"
+              :labels="labels"
+              :shapes="model.shapes"
+              :readonly="readonly"
+              @input="onShapes"
+            />
+
             <div v-else-if="item.dataType === 'IMAGE'" class="ws-img-cls">
               <img :src="item.fileUrl" class="ws-img" />
               <div class="ws-cls-panel">
@@ -65,6 +74,15 @@
                 <div class="ws-cls-tip">点击标签切换选中，支持单选/多选（由模板 rules.multi 决定）</div>
               </div>
             </div>
+
+            <FormAnnotator
+              v-else-if="item.taskType === 'FORM'"
+              :schema="schema"
+              :value="model.fields"
+              :readonly="readonly"
+              :item-id="item.id"
+              @input="onFormModel"
+            />
 
             <TextAnnotator
               v-else-if="item.dataType === 'TEXT'"
@@ -197,6 +215,8 @@ import ImageAnnotator from '../components/ImageAnnotator.vue'
 import TextAnnotator from '../components/TextAnnotator.vue'
 import AudioAnnotator from '../components/AudioAnnotator.vue'
 import VideoAnnotator from '../components/VideoAnnotator.vue'
+import FormAnnotator from '../components/FormAnnotator.vue'
+import PolygonAnnotator from '../components/PolygonAnnotator.vue'
 import annotationService from '../data/annotationService'
 import { typeMeta, taskTypeName } from '../utils/constants'
 import { fmtDate, fmtMoney, fmtPoints, parseJson } from '../utils/format'
@@ -207,12 +227,14 @@ function emptyModel(taskType) {
   if (taskType === 'NER') return { entities: [], fields: {} }
   if (taskType === 'TRANSCRIPT') return { transcript: '', segments: [] }
   if (taskType === 'FRAME_TAG') return { tags: [], remark: '' }
+  if (taskType === 'FORM') return { fields: {} }
+  if (taskType === 'SEG') return { shapes: [], fields: {} }
   return {}
 }
 
 export default {
   name: 'WorkspaceView',
-  components: { PageHead, StatusTag, ImageAnnotator, TextAnnotator, AudioAnnotator, VideoAnnotator },
+  components: { PageHead, StatusTag, ImageAnnotator, TextAnnotator, AudioAnnotator, VideoAnnotator, FormAnnotator, PolygonAnnotator },
   props: {
     query: { type: Object, default: () => ({}) }
   },
@@ -238,6 +260,10 @@ export default {
       return this.schema.fields || []
     },
     extraFields() {
+      // FORM 的字段由 FormAnnotator 统一渲染
+      if (this.item && this.item.taskType === 'FORM') {
+        return []
+      }
       // CLS 的 reason 由 TextAnnotator 承担，避免重复渲染
       if (this.item && this.item.taskType === 'CLS') {
         return this.fields.filter(f => f.key !== 'reason')
@@ -271,6 +297,12 @@ export default {
       }
       if (t.taskType === 'TRANSCRIPT') {
         return ['按说话人切分区间，时间点尽量准确', '听不清的内容用「（听不清）」占位', '数字、专有名词需人工校对']
+      }
+      if (t.taskType === 'SEG') {
+        return ['沿缺陷边界逐点单击，回到起点或点「闭合」', '多边形尽量贴合边界，不要框住正常区域', '可切换「平移」查看细节，滚轮缩放']
+      }
+      if (t.taskType === 'FORM') {
+        return ['点击「从文档提取」按字段坐标预填', '逐个核对日期、编号、枚举与签名', '不确定的字段留空并在备注说明']
       }
       return ['播放到目标画面后点击标签记录时间点', '备注里补充事件描述', '同一时间点可打多个标签']
     }
@@ -378,6 +410,12 @@ export default {
     onTextModel(value) {
       this.model = Object.assign({}, this.model, value)
     },
+    onFormModel(fields) {
+      this.model = Object.assign({}, this.model, { fields: fields || {} })
+    },
+    onShapes(shapes) {
+      this.model = Object.assign({}, this.model, { shapes: shapes || [] })
+    },
     onModel(value) {
       this.model = Object.assign({}, this.model, value)
     },
@@ -418,6 +456,9 @@ export default {
       if (this.item.taskType === 'BBOX' && (!m.boxes || !m.boxes.length)) {
         return '请至少框选一个目标后再提交'
       }
+      if (this.item.taskType === 'SEG' && (!m.shapes || !m.shapes.length)) {
+        return '请至少绘制一个多边形后再提交'
+      }
       if (this.item.taskType === 'CLS' && (!m.labels || !m.labels.length)) {
         return '请选择分类标签后再提交'
       }
@@ -431,6 +472,16 @@ export default {
       }
       if (this.item.taskType === 'FRAME_TAG' && (!m.tags || !m.tags.length)) {
         return '请至少记录一个时间点标签'
+      }
+      if (this.item.taskType === 'FORM') {
+        const fields = m.fields || {}
+        const missing = (this.schema.fields || []).filter(f => {
+          const key = f.code || f.key
+          return f.required && key && !String(fields[key] === undefined || fields[key] === null ? '' : fields[key]).trim()
+        })
+        if (missing.length) {
+          return '请补全必填字段：' + missing.slice(0, 3).map(f => f.name || f.code || f.key).join('、')
+        }
       }
       return null
     },

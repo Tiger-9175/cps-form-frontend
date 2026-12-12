@@ -30,7 +30,9 @@ export const adminMenuGroups = [
       { path: 'dashboard', title: '运营看板', icon: 'dashboard', component: 'DashboardView' },
       { path: 'task-manage', title: '任务管理', icon: 'project', component: 'TaskManageView' },
       { path: 'template', title: '模板管理', icon: 'file-text', component: 'TemplateView' },
-      { path: 'dataset', title: '数据集管理', icon: 'database', component: 'DatasetView' }
+      { path: 'dataset', title: '数据集管理', icon: 'database', component: 'DatasetView' },
+      { path: 'release', title: '数据集发布', icon: 'cloud-upload', component: 'ReleaseView' },
+      { path: 'catalog', title: '资产目录', icon: 'folder-open', component: 'CatalogView' }
     ]
   },
   {
@@ -39,6 +41,8 @@ export const adminMenuGroups = [
     groupIcon: 'audit',
     items: [
       { path: 'qc', title: '质检中心', icon: 'audit', component: 'QcView' },
+      { path: 'eval-set', title: '评测集', icon: 'experiment', component: 'EvalView' },
+      { path: 'feedback', title: '反馈中心', icon: 'message', component: 'FeedbackView' },
       { path: 'settlement', title: '结算中心', icon: 'account-book', component: 'SettlementView' }
     ]
   }

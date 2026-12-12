@@ -423,7 +423,7 @@ export default {
       const n = this.selectedIds.length
       this.$confirm({
         title: `确认发布选中的 ${n} 条成果？`,
-        content: '发布后将在业务端「成果概览」与「成果列表」中可见；已是已发布状态的记录会自动跳过。',
+        content: '发布后将在业务端「成果概览」与「成果查询」中可见；已是已发布状态的记录会自动跳过。',
         okText: '批量发布',
         cancelText: '取消',
         onOk: async () => {
@@ -450,7 +450,7 @@ export default {
       this.$confirm({
         title: isPublish ? '确认发布该成果？' : '确认下架该成果？',
         content: isPublish
-          ? '发布后将在业务端「成果概览」与「成果列表」中可见。'
+          ? '发布后将在业务端「成果概览」与「成果查询」中可见。'
           : '下架后业务端不再展示，数据保留，可再次发布。',
         okText: isPublish ? '发布' : '下架',
         cancelText: '取消',
@@ -491,7 +491,7 @@ export default {
       } catch (e) {
         this.rows = []
         this.total = 0
-        this.errorMsg = '成果列表加载失败，请稍后重试'
+        this.errorMsg = '成果查询加载失败，请稍后重试'
       } finally {
         this.loading = false
       }

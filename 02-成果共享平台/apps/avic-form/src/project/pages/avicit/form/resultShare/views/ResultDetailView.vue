@@ -4,8 +4,8 @@
 -->
 <template>
   <div class="page-wrap">
-    <a-empty v-if="!resultId" description="请从成果列表选择一条成果查看详情">
-      <a-button type="primary" @click="$emit('navigate', { path: 'result-list' })">去成果列表</a-button>
+    <a-empty v-if="!resultId" description="请从成果查询选择一条成果查看详情">
+      <a-button type="primary" @click="$emit('navigate', { path: 'result-list' })">去成果查询</a-button>
     </a-empty>
 
     <a-spin v-else :spinning="loading">
@@ -17,7 +17,7 @@
         <!-- 头部 -->
         <div class="detail-header">
           <a-breadcrumb class="mb-sm">
-            <a-breadcrumb-item @click="$emit('navigate', { path: 'result-list' })" style="cursor:pointer">成果共享</a-breadcrumb-item>
+            <a-breadcrumb-item @click="$emit('navigate', { path: 'result-list' })" style="cursor:pointer">科研成果</a-breadcrumb-item>
             <a-breadcrumb-item>{{ detail.categoryName || '成果' }}</a-breadcrumb-item>
             <a-breadcrumb-item>{{ detail.resultCode || detail.resultName || '-' }}</a-breadcrumb-item>
           </a-breadcrumb>

@@ -255,7 +255,7 @@ export default {
       } catch (e) {
         this.rows = []
         this.total = 0
-        this.errorMsg = '成果列表加载失败，请稍后重试'
+        this.errorMsg = '成果查询加载失败，请稍后重试'
       } finally {
         this.loading = false
       }

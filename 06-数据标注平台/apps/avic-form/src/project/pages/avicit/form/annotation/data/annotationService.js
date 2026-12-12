@@ -91,6 +91,12 @@ export default {
   taskClaim(id, count) {
     return post(`/task/${id}/claim`, { count: count || 1 })
   },
+  taskAssign(id, data) {
+    return post(`/task/${id}/assign`, data)
+  },
+  taskWorkload(params) {
+    return get('/task/workload', params)
+  },
   taskItems(id, params) {
     return get(`/task/${id}/items`, params)
   },
@@ -170,6 +176,120 @@ export default {
   },
   statsTaskStatus() {
     return get('/stats/task-status')
+  },
+
+  // ---------------- 数据集发布 ----------------
+  releasePage(params) {
+    return get('/release/page', params)
+  },
+  releaseDetail(id) {
+    return get(`/release/${id}`)
+  },
+  releaseCreate(data) {
+    return post('/release', data)
+  },
+  releaseBuild(id) {
+    return post(`/release/${id}/build`)
+  },
+  releasePublish(id) {
+    return post(`/release/${id}/publish`)
+  },
+  releaseDeprecate(id) {
+    return post(`/release/${id}/deprecate`)
+  },
+  releaseManifest(id) {
+    return get(`/release/${id}/manifest`)
+  },
+  releaseExport(id, format) {
+    return post(`/release/${id}/export`, { format })
+  },
+  exportJob(jobId) {
+    return get(`/export/${jobId}`)
+  },
+  exportPage(params) {
+    return get('/export/page', params)
+  },
+
+  // ---------------- 标注规范 ----------------
+  guidelinePage(params) {
+    return get('/guideline/page', params)
+  },
+  guidelineDetail(id) {
+    return get(`/guideline/${id}`)
+  },
+  guidelineCreate(data) {
+    return post('/guideline', data)
+  },
+  guidelineUpdate(id, data) {
+    return put(`/guideline/${id}`, data)
+  },
+  guidelinePublish(id) {
+    return post(`/guideline/${id}/publish`)
+  },
+  guidelineOffline(id) {
+    return post(`/guideline/${id}/offline`)
+  },
+
+  // ---------------- 评测集 ----------------
+  evalSetPage(params) {
+    return get('/eval-set/page', params)
+  },
+  evalSetDetail(id) {
+    return get(`/eval-set/${id}`)
+  },
+  evalSetCreate(data) {
+    return post('/eval-set', data)
+  },
+  evalSetAddCases(id, cases) {
+    return post(`/eval-set/${id}/cases`, cases)
+  },
+  evalSetPublish(id) {
+    return post(`/eval-set/${id}/publish`)
+  },
+  evalSetOffline(id) {
+    return post(`/eval-set/${id}/offline`)
+  },
+  evalSetRuns(id) {
+    return get(`/eval-set/${id}/runs`)
+  },
+  evalSetRunCreate(id, data) {
+    return post(`/eval-set/${id}/runs`, data)
+  },
+  evalSetRunAuto(id, data) {
+    return post(`/eval-set/${id}/runs/auto`, data)
+  },
+  evalRunReport(runId) {
+    return get(`/eval-run/${runId}/report`)
+  },
+
+  // ---------------- 资产目录 ----------------
+  catalogPage(params) {
+    return get('/catalog/page', params)
+  },
+  catalogDetail(id) {
+    return get(`/catalog/${id}`)
+  },
+
+  // ---------------- 反馈 ----------------
+  feedbackCreate(data) {
+    return post('/feedback', data)
+  },
+  feedbackPage(params) {
+    return get('/feedback/page', params)
+  },
+  feedbackDetail(id) {
+    return get(`/feedback/${id}`)
+  },
+  feedbackTriage(id, status) {
+    return post(`/feedback/${id}/triage`, { status })
+  },
+  feedbackToTask(id, data) {
+    return post(`/feedback/${id}/to-task`, data || {})
+  },
+
+  // ---------------- 文档 ----------------
+  docItem(itemId) {
+    return get(`/doc/item/${itemId}`)
   },
 
   // ---------------- 文件 ----------------

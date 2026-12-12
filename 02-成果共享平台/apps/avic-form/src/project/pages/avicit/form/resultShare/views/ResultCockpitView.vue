@@ -10,7 +10,7 @@
     <!-- 顶部：标题 + 数据截至 + 操作 -->
     <div class="page-card cockpit-hero">
       <div class="hero-left">
-        <h2 class="hero-title">成果管理驾驶舱</h2>
+        <h2 class="hero-title">成果运行看板</h2>
         <div class="hero-meta text-muted">
           数据截至 {{ model.statTime || '—' }}
           <a-tag v-if="model.stale" color="orange" style="margin-left: 6px">数据可能滞后</a-tag>

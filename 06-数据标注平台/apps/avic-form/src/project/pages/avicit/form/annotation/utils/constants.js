@@ -4,15 +4,18 @@ export const DATA_TYPES = [
   { code: 'IMAGE', name: '图片', icon: 'picture', color: '#2563eb' },
   { code: 'TEXT', name: '文本', icon: 'file-text', color: '#0891b2' },
   { code: 'AUDIO', name: '音频', icon: 'audio', color: '#7c3aed' },
-  { code: 'VIDEO', name: '视频', icon: 'video-camera', color: '#db2777' }
+  { code: 'VIDEO', name: '视频', icon: 'video-camera', color: '#db2777' },
+  { code: 'DOC', name: '文档', icon: 'file-pdf', color: '#0f766e' }
 ]
 
 export const TASK_TYPES = [
   { code: 'BBOX', name: '目标框选', dataType: 'IMAGE' },
+  { code: 'SEG', name: '多边形分割', dataType: 'IMAGE' },
   { code: 'CLS', name: '分类标注', dataType: 'TEXT' },
   { code: 'NER', name: '实体标注', dataType: 'TEXT' },
   { code: 'TRANSCRIPT', name: '语音转写', dataType: 'AUDIO' },
-  { code: 'FRAME_TAG', name: '视频帧标签', dataType: 'VIDEO' }
+  { code: 'FRAME_TAG', name: '视频帧标签', dataType: 'VIDEO' },
+  { code: 'FORM', name: '表单字段抽取', dataType: 'DOC' }
 ]
 
 export const TASK_STATUS = {

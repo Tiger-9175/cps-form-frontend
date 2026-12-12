@@ -194,7 +194,7 @@
       @ok="submitUpload"
     >
       <p class="ds-modal-tip">
-        支持图片（jpg/png/svg/webp）、音频（mp3/wav）、视频（mp4/webm），可多选。
+        支持图片（jpg/png/svg/webp/tif/tiff）、音频（mp3/wav）、视频（mp4/webm）、文档（xlsx/xls/pdf），可多选。
       </p>
       <a-upload
         :file-list="fileList"

@@ -121,7 +121,11 @@ const AsyncDashboardView = () => import('../views/DashboardView.vue')
 const AsyncTaskManageView = () => import('../views/TaskManageView.vue')
 const AsyncTemplateView = () => import('../views/TemplateView.vue')
 const AsyncDatasetView = () => import('../views/DatasetView.vue')
+const AsyncReleaseView = () => import('../views/ReleaseView.vue')
+const AsyncCatalogView = () => import('../views/CatalogView.vue')
 const AsyncQcView = () => import('../views/QcView.vue')
+const AsyncEvalView = () => import('../views/EvalView.vue')
+const AsyncFeedbackView = () => import('../views/FeedbackView.vue')
 const AsyncSettlementView = () => import('../views/SettlementView.vue')
 
 const COMPONENT_MAP = {
@@ -133,7 +137,11 @@ const COMPONENT_MAP = {
   TaskManageView: AsyncTaskManageView,
   TemplateView: AsyncTemplateView,
   DatasetView: AsyncDatasetView,
+  ReleaseView: AsyncReleaseView,
+  CatalogView: AsyncCatalogView,
   QcView: AsyncQcView,
+  EvalView: AsyncEvalView,
+  FeedbackView: AsyncFeedbackView,
   SettlementView: AsyncSettlementView
 }
 
@@ -142,7 +150,8 @@ export default {
   components: { ...COMPONENT_MAP },
   props: {
     entryParams: { type: Object, default: () => ({}) },
-    standalone: { type: Boolean, default: false }
+    standalone: { type: Boolean, default: false },
+    standaloneBase: { type: String, default: '' }
   },
   data() {
     return {
@@ -204,7 +213,18 @@ export default {
       }
     }
   },
+  mounted() {
+    window.addEventListener('hashchange', this.onHashChange)
+  },
+  beforeDestroy() {
+    window.removeEventListener('hashchange', this.onHashChange)
+  },
   methods: {
+    onHashChange() {
+      if (this.standalone) {
+        this.resolveEntry()
+      }
+    },
     /**
      * 解析入参。优先级：
      * props(entryParams) > wujie props > $route.query > window.location.search
@@ -234,6 +254,9 @@ export default {
       let menu = source.menu || source.targetPath
       if (!menu) {
         menu = this.deriveMenuFromPath((this.$route && this.$route.path) || window.location.pathname)
+      }
+      if (!menu && typeof window !== 'undefined' && window.location.hash) {
+        menu = this.deriveMenuFromPath(window.location.hash.replace(/^#/, ''))
       }
       if (menu) {
         const item = this.findItem(menu)
@@ -323,7 +346,8 @@ export default {
       if (!this.currentPath) return
       const path = '/an' + this.currentPath.replace(/-/g, '')
       if (this.standalone) {
-        window.history.replaceState({}, '', path)
+        const base = this.standaloneBase || ''
+        window.history.replaceState({}, '', base ? base + '#' + path : path)
         return
       }
       if (!this.$router) return

@@ -8,30 +8,30 @@
  *   hidden 项不挂门户菜单，仅壳内可达。
  */
 
-/** 业务端（成果共享 / 服务门户）菜单分组配置 */
+/** 业务端（科研成果 / 服务门户）菜单分组配置 */
 export const businessMenuGroups = [
   {
     key: 'achievement',
-    title: '成果共享',
+    title: '科研成果',
     groupIcon: 'folder',
     items: [
       { path: 'result-home', title: '成果概览', icon: 'dashboard', component: 'ResultHomeView' },
-      { path: 'result-list', title: '成果列表', icon: 'unordered-list', component: 'ResultListView' },
-      // 详情不挂菜单，作为「列表 → 详情」的承载
+      { path: 'result-list', title: '成果查询', icon: 'unordered-list', component: 'ResultListView' },
+      // 详情不挂菜单，作为「查询 → 详情」的承载
       { path: 'result-detail', title: '成果详情', icon: 'file-search', component: 'ResultDetailView', hidden: true }
     ]
   }
 ]
 
-/** 管理端（成果管理 / 治理工作台）菜单分组配置 */
+/** 管理端（成果配置 / 治理工作台）菜单分组配置 */
 export const adminMenuGroups = [
   {
     key: 'achievement-admin',
-    title: '成果管理',
+    title: '成果配置',
     groupIcon: 'gold',
     items: [
-      { path: 'admin-cockpit', title: '驾驶舱', icon: 'dashboard', component: 'ResultCockpitView' },
-      { path: 'admin-category', title: '成果种类维护', icon: 'apartment', component: 'ResultCategoryView' },
+      { path: 'admin-cockpit', title: '运行看板', icon: 'dashboard', component: 'ResultCockpitView' },
+      { path: 'admin-category', title: '分类配置', icon: 'apartment', component: 'ResultCategoryView' },
       { path: 'admin-field', title: '字段配置', icon: 'setting', component: 'ResultFieldConfigView' },
       { path: 'admin-result', title: '成果维护', icon: 'database', component: 'ResultAdminListView' },
       { path: 'admin-dict', title: '字典管理', icon: 'book', component: 'ResultDictView' },

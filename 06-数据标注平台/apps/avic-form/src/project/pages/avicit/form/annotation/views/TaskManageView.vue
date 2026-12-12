@@ -2,6 +2,7 @@
   <div class="an-page">
     <PageHead title="任务管理" subtitle="三步发布任务：选模板 → 选数据集 → 定价与配额">
       <template #extra>
+        <a-button icon="team" @click="openWorkload">工作负载</a-button>
         <a-button type="primary" icon="plus" @click="openCreate">新建任务</a-button>
       </template>
     </PageHead>
@@ -213,6 +214,62 @@
         />
       </div>
     </a-drawer>
+
+    <!-- 工作负载总览 -->
+    <a-drawer
+      :visible="workloadVisible"
+      :width="820"
+      title="标注员工作负载"
+      :body-style="{ padding: '18px 22px 24px' }"
+      @close="workloadVisible = false"
+    >
+      <div class="tk-wl-summary">
+        <div class="tk-wl-stat">
+          <span>待标注</span><b>{{ workloadSummary.claimed }}</b>
+        </div>
+        <div class="tk-wl-stat">
+          <span>待质检</span><b>{{ workloadSummary.submitted }}</b>
+        </div>
+        <div class="tk-wl-stat">
+          <span>已通过</span><b>{{ workloadSummary.approved }}</b>
+        </div>
+        <div class="tk-wl-stat">
+          <span>驳回</span><b>{{ workloadSummary.rejected }}</b>
+        </div>
+        <div class="tk-wl-stat tk-wl-total">
+          <span>合计</span><b>{{ workloadSummary.total }}</b>
+        </div>
+      </div>
+
+      <div class="tk-wl-toolbar">
+        <a-select
+          v-model="workloadFilter.assigneeId"
+          allow-clear
+          placeholder="按标注员筛选"
+          style="width: 220px"
+          @change="loadWorkload"
+        >
+          <a-select-option v-for="u in workloadUsers" :key="u.assigneeId" :value="u.assigneeId">
+            {{ u.assigneeName || u.assigneeId }}（{{ u.assigneeId }}）
+          </a-select-option>
+        </a-select>
+        <a-button icon="reload" @click="loadWorkload">刷新</a-button>
+      </div>
+
+      <a-table
+        :columns="workloadColumns"
+        :data-source="workloads"
+        :loading="workloadLoading"
+        :pagination="false"
+        row-key="assigneeId"
+        size="middle"
+      >
+        <div slot="assigneeName" slot-scope="text, record">
+          <div>{{ record.assigneeName || record.assigneeId }}</div>
+          <div class="tk-wl-id an-muted">{{ record.assigneeId }}</div>
+        </div>
+      </a-table>
+    </a-drawer>
   </div>
 </template>
 
@@ -280,6 +337,20 @@ export default {
         { title: '领取人', key: 'assignee', scopedSlots: { customRender: 'assignee' }, width: 100 },
         { title: '提交时间', dataIndex: 'submitTime', width: 150, customRender: v => (v ? String(v).slice(0, 16) : '-') },
         { title: '质检意见', dataIndex: 'qcRemark', scopedSlots: { customRender: 'qcRemark' } }
+      ],
+
+      workloadVisible: false,
+      workloadLoading: false,
+      workloads: [],
+      workloadUsers: [],
+      workloadFilter: { assigneeId: undefined },
+      workloadColumns: [
+        { title: '标注员', key: 'assignee', scopedSlots: { customRender: 'assigneeName' } },
+        { title: '待标注', dataIndex: 'claimed', width: 90 },
+        { title: '待质检', dataIndex: 'submitted', width: 90 },
+        { title: '已通过', dataIndex: 'approved', width: 90 },
+        { title: '驳回', dataIndex: 'rejected', width: 80 },
+        { title: '合计', dataIndex: 'total', width: 80 }
       ]
     }
   },
@@ -287,6 +358,19 @@ export default {
     datasetOptions() {
       if (!this.selectedTemplate) return this.datasets
       return this.datasets.filter(d => d.dataType === this.selectedTemplate.dataType)
+    },
+    workloadSummary() {
+      return this.workloads.reduce(
+        (acc, row) => {
+          acc.claimed += row.claimed || 0
+          acc.submitted += row.submitted || 0
+          acc.approved += row.approved || 0
+          acc.rejected += row.rejected || 0
+          acc.total += row.total || 0
+          return acc
+        },
+        { claimed: 0, submitted: 0, approved: 0, rejected: 0, total: 0 }
+      )
     }
   },
   created() {
@@ -413,6 +497,25 @@ export default {
             }
           })
       })
+    },
+    openWorkload() {
+      this.workloadVisible = true
+      this.workloadFilter.assigneeId = undefined
+      this.loadWorkload()
+    },
+    loadWorkload() {
+      this.workloadLoading = true
+      annotationService
+        .taskWorkload({ assigneeId: this.workloadFilter.assigneeId })
+        .then(res => {
+          this.workloads = res.data || []
+          if (!this.workloadFilter.assigneeId) {
+            this.workloadUsers = res.data || []
+          }
+        })
+        .finally(() => {
+          this.workloadLoading = false
+        })
     },
     openItems(record) {
       this.currentTask = record
@@ -542,5 +645,40 @@ export default {
   gap: 10px;
   margin-bottom: 12px;
   flex-wrap: wrap;
+}
+.tk-wl-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.tk-wl-stat {
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--an-line-soft);
+  border-radius: 8px;
+}
+.tk-wl-stat span {
+  display: block;
+  font-size: 12px;
+  color: var(--an-muted);
+}
+.tk-wl-stat b {
+  display: block;
+  margin-top: 2px;
+  font-size: 20px;
+  color: var(--an-ink);
+}
+.tk-wl-total b {
+  color: var(--an-primary);
+}
+.tk-wl-toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.tk-wl-id {
+  margin-top: 2px;
+  font-size: 11px;
 }
 </style>

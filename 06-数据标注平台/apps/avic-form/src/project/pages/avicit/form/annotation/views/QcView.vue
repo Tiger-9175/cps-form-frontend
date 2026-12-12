@@ -85,12 +85,22 @@
 
           <div class="qc-preview">
             <!-- 图片 -->
-            <template v-if="current.dataType === 'IMAGE'">
+            <template v-if="current.taskType === 'FORM'">
+              <FormAnnotator :schema="schema" :value="resultFields" :readonly="true" />
+            </template>
+            <template v-else-if="current.dataType === 'IMAGE'">
               <ImageAnnotator
                 v-if="current.taskType === 'BBOX'"
                 :src="current.fileUrl"
                 :labels="labels"
                 :boxes="boxes"
+                :readonly="true"
+              />
+              <PolygonAnnotator
+                v-else-if="current.taskType === 'SEG'"
+                :src="current.fileUrl"
+                :labels="labels"
+                :shapes="resultShapes"
                 :readonly="true"
               />
               <div v-else class="qc-img-cls">
@@ -226,13 +236,15 @@ import PageHead from '../components/PageHead.vue'
 import StatCard from '../components/StatCard.vue'
 import StatusTag from '../components/StatusTag.vue'
 import ImageAnnotator from '../components/ImageAnnotator.vue'
+import FormAnnotator from '../components/FormAnnotator.vue'
+import PolygonAnnotator from '../components/PolygonAnnotator.vue'
 import annotationService from '../data/annotationService'
 import { ISSUE_TYPES, typeMeta } from '../utils/constants'
 import { fmtDate, parseJson } from '../utils/format'
 
 export default {
   name: 'QcView',
-  components: { PageHead, StatCard, StatusTag, ImageAnnotator },
+  components: { PageHead, StatCard, StatusTag, ImageAnnotator, FormAnnotator, PolygonAnnotator },
   data() {
     return {
       loading: false,
@@ -266,6 +278,12 @@ export default {
     },
     resultEntities() {
       return this.result.entities || []
+    },
+    resultFields() {
+      return this.result.fields || {}
+    },
+    resultShapes() {
+      return this.result.shapes || []
     },
     resultTranscript() {
       return this.result.transcript || ''

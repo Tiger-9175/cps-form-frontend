@@ -30,44 +30,44 @@
               <circle cx="32" cy="32" r="4" fill="#2563EB" stroke="#fff" stroke-width="1.5" />
             </svg>
             <div class="brand-text">
-              <span class="brand-name">成果共享</span>
-              <span class="brand-sub">Result Share</span>
+              <span class="brand-name">科研成果</span>
+              <span class="brand-sub">Research Output</span>
             </div>
           </div>
-          <h1 class="main-title">成果信息共享查询平台</h1>
-          <p class="sub-title">Achievement Information Sharing &amp; Query Platform</p>
+          <h1 class="main-title">科研成果分类配置与查询系统</h1>
+          <p class="sub-title">Scientific Research Output Classification, Configuration &amp; Query System</p>
         </div>
 
         <div class="platform-cards">
           <!-- 成果管理（管理端） -->
           <div class="platform-card" @click="enterPlatform('admin')">
             <div class="card-icon"><svg-icon icon-class="database" /></div>
-            <h2 class="card-title">成果管理</h2>
-            <p class="card-subtitle">面向成果管理员 · 种类与字段配置、成果维护</p>
+            <h2 class="card-title">成果配置</h2>
+            <p class="card-subtitle">面向成果管理员 · 分类与字段配置、成果维护</p>
             <div class="card-features">
-              <div class="feature-item"><svg-icon icon-class="apartment" class-name="feature-icon" /><span>成果种类维护</span></div>
+              <div class="feature-item"><svg-icon icon-class="apartment" class-name="feature-icon" /><span>分类配置</span></div>
               <div class="feature-item"><svg-icon icon-class="setting" class-name="feature-icon" /><span>字段配置</span></div>
               <div class="feature-item"><svg-icon icon-class="database" class-name="feature-icon" /><span>成果维护</span></div>
               <div class="feature-item"><svg-icon icon-class="book" class-name="feature-icon" /><span>字典管理</span></div>
             </div>
             <a-button type="primary" size="large" class="enter-btn">
-              进入成果管理 <a-icon type="arrow-right" />
+              进入成果配置 <a-icon type="arrow-right" />
             </a-button>
           </div>
 
           <!-- 成果共享（业务端） -->
           <div class="platform-card" @click="enterPlatform('business')">
             <div class="card-icon"><svg-icon icon-class="search" /></div>
-            <h2 class="card-title">成果共享</h2>
+            <h2 class="card-title">成果查询</h2>
             <p class="card-subtitle">面向业务人员 · 成果检索、浏览与附件阅览</p>
             <div class="card-features">
               <div class="feature-item"><svg-icon icon-class="dashboard" class-name="feature-icon" /><span>成果概览</span></div>
-              <div class="feature-item"><svg-icon icon-class="unordered-list" class-name="feature-icon" /><span>成果列表</span></div>
+              <div class="feature-item"><svg-icon icon-class="unordered-list" class-name="feature-icon" /><span>成果查询</span></div>
               <div class="feature-item"><svg-icon icon-class="file-search" class-name="feature-icon" /><span>成果详情</span></div>
               <div class="feature-item"><svg-icon icon-class="download" class-name="feature-icon" /><span>附件下载</span></div>
             </div>
             <a-button type="primary" size="large" class="enter-btn">
-              进入成果共享 <a-icon type="arrow-right" />
+              进入成果查询 <a-icon type="arrow-right" />
             </a-button>
           </div>
         </div>
@@ -86,7 +86,7 @@
               <rect x="11" y="22" width="10" height="3" rx="1.5" fill="rgba(255,255,255,0.7)" />
               <circle cx="16" cy="16" r="3.5" fill="#2563EB" stroke="#fff" stroke-width="1" />
             </svg>
-            <span class="logo-text" v-show="!sidebarCollapsed">成果共享</span>
+            <span class="logo-text" v-show="!sidebarCollapsed">科研成果</span>
           </div>
 
           <div class="platform-menu">
@@ -122,7 +122,7 @@
                   <svg-icon icon-class="home" /> 平台入口
                 </span>
                 <span class="crumb-sep">/</span>
-                <span class="crumb-item">成果管理</span>
+                <span class="crumb-item">成果配置</span>
                 <span class="crumb-sep">/</span>
                 <span class="crumb-item crumb-current">{{ adminPageTitle }}</span>
               </div>
@@ -195,7 +195,7 @@
               <rect x="11" y="22" width="10" height="3" rx="1.5" fill="rgba(255,255,255,0.7)" />
               <circle cx="16" cy="16" r="3.5" fill="#38BDF8" stroke="#fff" stroke-width="1" />
             </svg>
-            <span class="logo-text" v-show="!sidebarCollapsed">成果共享</span>
+            <span class="logo-text" v-show="!sidebarCollapsed">科研成果</span>
           </div>
 
           <div class="platform-menu">
@@ -233,7 +233,7 @@
             <div class="header-right">
               <a-breadcrumb>
                 <a-breadcrumb-item @click="backToEntry" style="cursor:pointer">平台入口</a-breadcrumb-item>
-                <a-breadcrumb-item>成果共享</a-breadcrumb-item>
+                <a-breadcrumb-item>科研成果</a-breadcrumb-item>
                 <a-breadcrumb-item>{{ businessPageTitle }}</a-breadcrumb-item>
               </a-breadcrumb>
             </div>
@@ -334,7 +334,7 @@ export default {
       return null
     },
     adminPageTitle() {
-      return this.adminCurrentMenuItem ? this.adminCurrentMenuItem.title : '成果管理'
+      return this.adminCurrentMenuItem ? this.adminCurrentMenuItem.title : '成果配置'
     },
     lastUpdatedLabel() {
       const now = new Date()
