@@ -25,7 +25,9 @@
             <a-select v-model="tplFilters.dataType" placeholder="数据类型" allow-clear style="width: 130px">
               <a-select-option v-for="t in dataTypes" :key="t.code" :value="t.code">{{ t.name }}</a-select-option>
             </a-select>
-            <a-input v-model="tplFilters.taskType" placeholder="题型，如 BBOX" allow-clear style="width: 150px" />
+            <a-select v-model="tplFilters.taskType" placeholder="题型" allow-clear style="width: 140px">
+              <a-select-option v-for="t in taskTypeOptions" :key="t.code" :value="t.code">{{ t.name }}</a-select-option>
+            </a-select>
             <a-select v-model="tplFilters.status" placeholder="状态" allow-clear style="width: 130px">
               <a-select-option value="DRAFT">草稿</a-select-option>
               <a-select-option value="PUBLISHED">已发布</a-select-option>
@@ -48,8 +50,16 @@
             <template slot="dataType" slot-scope="text">
               <a-tag color="blue">{{ typeName(text) }}</a-tag>
             </template>
+            <template slot="taskType" slot-scope="text">
+              <span
+                class="dp-type-pill"
+                :style="{ color: metaOf(text).color, background: metaOf(text).bg }"
+              >
+                <a-icon :type="metaOf(text).icon" /> {{ metaOf(text).name }}
+              </span>
+            </template>
             <template slot="status" slot-scope="text">
-              <a-badge :status="statusMeta(text).badge" :text="statusMeta(text).text" />
+              <span class="dp-status" :class="statusTone(text)">{{ statusMeta(text).text }}</span>
             </template>
             <template slot="actions" slot-scope="text, record">
               <a @click="openTplDetail(record)">详情</a>
@@ -103,7 +113,7 @@
               <a-tag color="blue">{{ typeName(text) }}</a-tag>
             </template>
             <template slot="status" slot-scope="text">
-              <a-badge :status="statusMeta(text).badge" :text="statusMeta(text).text" />
+              <span class="dp-status" :class="statusTone(text)">{{ statusMeta(text).text }}</span>
             </template>
             <template slot="actions" slot-scope="text, record">
               <a @click="openLsDetail(record)">详情</a>
@@ -125,6 +135,7 @@
 
     <!-- 新建模板 -->
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="tplCreateVisible"
       title="新建模板"
       :confirm-loading="tplCreating"
@@ -144,7 +155,9 @@
           </a-select>
         </a-form-item>
         <a-form-item label="题型" required>
-          <a-input v-model="tplForm.taskType" placeholder="如：BBOX / POLYGON / CLASSIFY" />
+          <a-select v-model="tplForm.taskType" placeholder="请选择题型">
+            <a-select-option v-for="t in taskTypeOptions" :key="t.code" :value="t.code">{{ t.name }}</a-select-option>
+          </a-select>
         </a-form-item>
         <a-form-item label="绑定标签集">
           <a-select v-model="tplForm.labelSetId" allow-clear placeholder="发布模板前必须绑定已发布标签集">
@@ -163,7 +176,7 @@
     </a-modal>
 
     <!-- 模板详情 -->
-    <a-drawer :visible="tplDetailVisible" :width="880" title="模板详情" @close="tplDetailVisible = false">
+    <a-drawer :visible="tplDetailVisible" :width="880" title="模板详情" wrap-class-name="dp-ui" @close="tplDetailVisible = false">
       <div v-if="tplDetail && tplDetail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
@@ -171,8 +184,13 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ tplDetail.templateCode }}</span>
               <a-tag color="blue">{{ typeName(tplDetail.dataType) }}</a-tag>
-              <a-tag>{{ tplDetail.taskType }}</a-tag>
-              <a-badge :status="statusMeta(tplDetail.status).badge" :text="statusMeta(tplDetail.status).text" />
+              <span
+                class="dp-type-pill"
+                :style="{ color: metaOf(tplDetail.taskType).color, background: metaOf(tplDetail.taskType).bg }"
+              >
+                <a-icon :type="metaOf(tplDetail.taskType).icon" /> {{ metaOf(tplDetail.taskType).name }}
+              </span>
+              <span class="dp-status" :class="statusTone(tplDetail.status)">{{ statusMeta(tplDetail.status).text }}</span>
             </div>
           </div>
           <div class="dp-detail-stats">
@@ -211,9 +229,9 @@
           :pagination="false"
         >
           <template slot="status" slot-scope="text">
-            <a-tag :color="text === 'PUBLISHED' ? 'green' : text === 'OFFLINE' ? 'default' : 'orange'">
+            <span class="dp-status" :class="text === 'PUBLISHED' ? 'is-success' : text === 'OFFLINE' ? 'is-neutral' : 'is-warning'">
               {{ statusMeta(text).text }}
-            </a-tag>
+            </span>
           </template>
           <template slot="actions" slot-scope="text, record">
             <a v-if="record.status === 'DRAFT'" @click="publishGuide(record)">发布</a>
@@ -235,6 +253,7 @@
 
     <!-- 新建规范 -->
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="guideVisible"
       title="新建标注规范"
       :confirm-loading="guideSubmitting"
@@ -256,6 +275,7 @@
 
     <!-- 新建标签集 -->
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="lsCreateVisible"
       title="新建标签集"
       :confirm-loading="lsCreating"
@@ -281,7 +301,7 @@
     </a-modal>
 
     <!-- 标签集详情 -->
-    <a-drawer :visible="lsDetailVisible" :width="720" title="标签集详情" @close="lsDetailVisible = false">
+    <a-drawer :visible="lsDetailVisible" :width="720" title="标签集详情" wrap-class-name="dp-ui" @close="lsDetailVisible = false">
       <div v-if="lsDetail && lsDetail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
@@ -289,7 +309,7 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ lsDetail.labelSetCode }}</span>
               <a-tag color="blue">{{ typeName(lsDetail.dataType) }}</a-tag>
-              <a-badge :status="statusMeta(lsDetail.status).badge" :text="statusMeta(lsDetail.status).text" />
+              <span class="dp-status" :class="statusTone(lsDetail.status)">{{ statusMeta(lsDetail.status).text }}</span>
             </div>
           </div>
         </div>
@@ -327,6 +347,7 @@
 
     <!-- 标签编辑 -->
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="labelVisible"
       :title="labelForm.id ? '编辑标签' : '新增标签'"
       :confirm-loading="labelSubmitting"
@@ -353,6 +374,7 @@
 
 <script>
 import dpService from '../data/dpService'
+import { taskTypeMeta, TASK_TYPE_OPTIONS } from '../utils/dpTaskTypes'
 
 const DATA_TYPES = [
   { code: 'IMAGE', name: '图片' },
@@ -373,6 +395,7 @@ export default {
   data() {
     return {
       dataTypes: DATA_TYPES,
+      taskTypeOptions: TASK_TYPE_OPTIONS,
       activeTab: 'templates',
 
       templates: [],
@@ -380,12 +403,12 @@ export default {
       tplPageNum: 1,
       tplPageSize: 10,
       tplLoading: false,
-      tplFilters: { keyword: '', dataType: undefined, taskType: '', status: undefined },
+      tplFilters: { keyword: '', dataType: undefined, taskType: undefined, status: undefined },
       tplColumns: [
         { title: '编码', dataIndex: 'templateCode', width: 170 },
         { title: '名称', dataIndex: 'templateName', width: 200 },
         { title: '类型', dataIndex: 'dataType', width: 90, scopedSlots: { customRender: 'dataType' } },
-        { title: '题型', dataIndex: 'taskType', width: 110 },
+        { title: '题型', dataIndex: 'taskType', width: 120, scopedSlots: { customRender: 'taskType' } },
         { title: '标签集', dataIndex: 'labelSetName', width: 160 },
         { title: '状态', dataIndex: 'status', width: 100, scopedSlots: { customRender: 'status' } },
         { title: '操作', width: 130, scopedSlots: { customRender: 'actions' } }
@@ -522,7 +545,7 @@ export default {
         })
     },
     resetTplFilters() {
-      this.tplFilters = { keyword: '', dataType: undefined, taskType: '', status: undefined }
+      this.tplFilters = { keyword: '', dataType: undefined, taskType: undefined, status: undefined }
       this.tplPageNum = 1
       this.loadTemplates()
     },
@@ -757,12 +780,19 @@ export default {
         this.loadLabelSets()
       })
     },
+    metaOf(code) {
+      return taskTypeMeta(code)
+    },
     typeName(code) {
       const hit = DATA_TYPES.find(t => t.code === code)
       return hit ? hit.name : code
     },
     statusMeta(status) {
       return STATUS_META[status] || { text: status || '-', badge: 'default' }
+    },
+    statusTone(status) {
+      const tones = { DRAFT: 'is-warning', PUBLISHED: 'is-success', OFFLINE: 'is-neutral' }
+      return tones[status] || 'is-neutral'
     },
     prettyJson(value) {
       if (!value) return '（未配置）'

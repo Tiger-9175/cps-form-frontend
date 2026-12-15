@@ -49,12 +49,12 @@
         @change="onTableChange"
       >
         <template slot="severity" slot-scope="text">
-          <a-tag :color="text === 'HIGH' ? 'red' : text === 'NORMAL' ? 'orange' : 'default'">
+          <span class="dp-status" :class="text === 'HIGH' ? 'is-danger' : text === 'NORMAL' ? 'is-warning' : 'is-neutral'">
             {{ text === 'HIGH' ? '高' : text === 'NORMAL' ? '中' : '低' }}
-          </a-tag>
+          </span>
         </template>
         <template slot="status" slot-scope="text">
-          <a-badge :status="statusMap[text] ? statusMap[text].badge : 'default'" :text="statusText(text)" />
+          <span class="dp-status" :class="statusTone(text)">{{ statusText(text) }}</span>
         </template>
         <template slot="actions" slot-scope="text, record">
           <a @click="openDetail(record)">详情</a>
@@ -74,6 +74,7 @@
     </a-card>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       title="登记反馈"
       :confirm-loading="creating"
@@ -114,18 +115,17 @@
       </a-form>
     </a-modal>
 
-    <a-drawer :visible="detailVisible" :width="720" title="反馈详情" @close="detailVisible = false">
+    <a-drawer :visible="detailVisible" :width="720" title="反馈详情" wrap-class-name="dp-ui" @close="detailVisible = false">
       <div v-if="detail && detail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
             <div class="dp-detail-title">{{ detail.title }}</div>
             <div class="dp-detail-meta">
               <a-tag>{{ detail.sourceType }}</a-tag>
-              <a-tag :color="detail.severity === 'HIGH' ? 'red' : detail.severity === 'NORMAL' ? 'orange' : 'default'">
+              <span class="dp-status" :class="detail.severity === 'HIGH' ? 'is-danger' : detail.severity === 'NORMAL' ? 'is-warning' : 'is-neutral'">
                 {{ detail.severity }}
-              </a-tag>
-              <a-badge :status="statusMap[detail.status] ? statusMap[detail.status].badge : 'default'"
-                       :text="statusText(detail.status)" />
+              </span>
+              <span class="dp-status" :class="statusTone(detail.status)">{{ statusText(detail.status) }}</span>
             </div>
           </div>
           <div class="dp-detail-stats">
@@ -176,7 +176,7 @@
       </div>
     </a-drawer>
 
-    <a-modal v-model="clusterVisible" title="反馈聚类" :footer="null" width="640px">
+    <a-modal v-model="clusterVisible" title="反馈聚类" wrap-class-name="dp-ui" :footer="null" width="640px">
       <div class="dp-filters">
         <a-input v-model="clusterForm.title" placeholder="聚类标题，如：铭牌小目标漏检" style="width: 260px" />
         <a-select v-model="clusterForm.rootCause" placeholder="根因" allow-clear style="width: 140px">
@@ -196,7 +196,7 @@
         :pagination="false"
       >
         <template slot="status" slot-scope="text">
-          <a-tag>{{ text }}</a-tag>
+          <span class="dp-status" :class="statusTone(text)">{{ statusText(text) }}</span>
         </template>
       </a-table>
     </a-modal>
@@ -382,6 +382,10 @@ export default {
     },
     statusText(code) {
       return STATUS[code] ? STATUS[code].text : (code || '-')
+    },
+    statusTone(code) {
+      const tones = { OPEN: 'is-warning', TRIAGED: 'is-info', FIXED: 'is-success', CLOSED: 'is-neutral' }
+      return tones[code] || 'is-neutral'
     }
   }
 }

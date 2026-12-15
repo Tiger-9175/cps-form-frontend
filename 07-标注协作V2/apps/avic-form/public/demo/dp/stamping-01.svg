@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <pattern id="grid5" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d8e0e6" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3e8ed"/>
+      <stop offset="0.55" stop-color="#c5cfd8"/>
+      <stop offset="1" stop-color="#a9b5c0"/>
+    </linearGradient>
+    <radialGradient id="dent" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6d7a86" stop-opacity="0.9"/>
+      <stop offset="0.65" stop-color="#95a2ae" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#b8c3cd" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="#eef2f5"/>
+  <rect width="1200" height="800" fill="url(#grid5)" opacity="0.7"/>
+  <text x="36" y="52" font-family="Microsoft YaHei, sans-serif" font-size="24" fill="#45525d">DOOR-INNER-LH · 车门内板冲压件外观影像</text>
+  <text x="36" y="82" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#7a8792">工位：冲压一线 / 车门内板 · 检查项：压痕、划伤</text>
+
+  <!-- 车门内板轮廓 -->
+  <path d="M250 190 Q300 140 420 140 L860 140 Q960 145 985 210 L1010 610 Q1005 675 930 680 L360 680 Q280 675 265 610 Z"
+        fill="url(#panel)" stroke="#77848f" stroke-width="5"/>
+  <!-- 内板加强筋与开孔 -->
+  <path d="M310 240 Q360 215 430 215 L840 215 Q900 220 915 265 L925 560 Q915 610 860 615 L390 615 Q325 610 315 560 Z"
+        fill="none" stroke="#8d9aa5" stroke-width="4" stroke-dasharray="14 8"/>
+  <rect x="420" y="250" width="300" height="180" rx="24" fill="#aab6c0" stroke="#7e8b96" stroke-width="4"/>
+  <circle cx="790" cy="330" r="74" fill="#9fabb6" stroke="#77848f" stroke-width="4"/>
+  <circle cx="790" cy="330" r="44" fill="#7c8994" stroke="#5f6b76" stroke-width="3"/>
+  <rect x="390" y="470" width="180" height="70" rx="16" fill="#9fabb6" stroke="#77848f" stroke-width="3"/>
+
+  <!-- 缺陷1：压痕（位于 x≈0.67-0.76, y≈0.35-0.45 区域） -->
+  <g>
+    <ellipse cx="828" cy="318" rx="58" ry="44" fill="url(#dent)"/>
+    <ellipse cx="828" cy="318" rx="26" ry="18" fill="#66737f" opacity="0.68"/>
+    <ellipse cx="820" cy="310" rx="10" ry="6" fill="#4b5762" opacity="0.55"/>
+    <path d="M784 296 A58 44 0 0 1 842 278" fill="none" stroke="#f2f5f7" stroke-width="3" opacity="0.7"/>
+  </g>
+
+  <!-- 缺陷2：划伤（位于 x≈0.26-0.44, y≈0.66-0.74 区域） -->
+  <g>
+    <path d="M320 548 C 364 528, 420 560, 522 540" fill="none" stroke="#f4f7f9" stroke-width="8" stroke-linecap="round"/>
+    <path d="M330 560 C 380 544, 432 572, 512 556" fill="none" stroke="#6d7a86" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+    <path d="M348 536 C 392 524, 430 540, 486 528" fill="none" stroke="#5e6b77" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <text x="600" y="744" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#5c6873" text-anchor="middle">DOOR-INNER-LH · STAMPING INNER PANEL</text>
+</svg>

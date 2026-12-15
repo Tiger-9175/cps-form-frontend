@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <pattern id="grid4" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#3a4a55" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="flange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#647682"/>
+      <stop offset="0.6" stop-color="#44545f"/>
+      <stop offset="1" stop-color="#2f3b44"/>
+    </linearGradient>
+    <linearGradient id="weld4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b6c2cb"/>
+      <stop offset="0.5" stop-color="#d3dce2"/>
+      <stop offset="1" stop-color="#9daab5"/>
+    </linearGradient>
+    <linearGradient id="slag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2d3136"/>
+      <stop offset="1" stop-color="#5f4e36"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="#212b32"/>
+  <rect width="1200" height="800" fill="url(#grid4)" opacity="0.55"/>
+  <text x="36" y="52" font-family="Microsoft YaHei, sans-serif" font-size="24" fill="#d5dee5">GEARBOX-CASE-02 · 齿轮箱法兰焊缝外观影像</text>
+  <text x="36" y="82" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#95a5b1">工位：焊接二线 / 法兰环缝 · 检查项：夹渣、未焊透</text>
+
+  <!-- 法兰主体 -->
+  <rect x="150" y="150" width="900" height="520" rx="40" fill="url(#flange)" stroke="#172026" stroke-width="5"/>
+  <rect x="280" y="260" width="640" height="300" rx="24" fill="#232d34" stroke="#465661" stroke-width="4"/>
+  <!-- 法兰螺栓孔 -->
+  <g fill="#151c21" stroke="#5b6c78" stroke-width="3">
+    <circle cx="210" cy="210" r="14"/>
+    <circle cx="600" cy="195" r="14"/>
+    <circle cx="990" cy="210" r="14"/>
+    <circle cx="210" cy="610" r="14"/>
+    <circle cx="600" cy="625" r="14"/>
+    <circle cx="990" cy="610" r="14"/>
+  </g>
+
+  <!-- 法兰焊缝环带（圆角矩形焊缝） -->
+  <rect x="320" y="230" width="560" height="360" rx="26" fill="none" stroke="url(#weld4)" stroke-width="38"/>
+  <rect x="320" y="230" width="560" height="360" rx="26" fill="none" stroke="#768591" stroke-width="2" stroke-dasharray="12 9"/>
+
+  <!-- 缺陷1：夹渣（归一化多边形 约 x 0.33-0.46, y 0.36-0.49） -->
+  <g>
+    <ellipse cx="432" cy="334" rx="28" ry="20" fill="url(#slag)" transform="rotate(-18 432 334)"/>
+    <ellipse cx="478" cy="356" rx="18" ry="13" fill="url(#slag)" transform="rotate(12 478 356)"/>
+    <ellipse cx="452" cy="368" rx="12" ry="9" fill="#231f1a"/>
+    <path d="M406 326 q26 -16 56 -4 M448 364 q24 12 46 2" stroke="#e3e8ec" stroke-width="2" fill="none" opacity="0.5"/>
+  </g>
+
+  <!-- 缺陷2：未焊透（归一化多边形 约 x 0.60-0.76, y 0.54-0.63） -->
+  <g>
+    <path d="M722 452 L 896 456" stroke="#13191d" stroke-width="14" stroke-linecap="round"/>
+    <path d="M734 462 L 900 466" stroke="#0e1317" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+    <path d="M726 443 L 890 447" stroke="#e7ecf0" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+  </g>
+
+  <text x="600" y="738" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#8fa0ad" text-anchor="middle">GEARBOX-CASE-02 · FLANGE WELD SEAM</text>
+</svg>

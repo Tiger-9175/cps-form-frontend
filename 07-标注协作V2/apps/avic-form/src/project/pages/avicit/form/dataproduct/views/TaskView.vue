@@ -6,19 +6,45 @@
         <p>以冻结的数据集版本 + 已发布模板创建任务；发布后按样本生成工作项。</p>
       </div>
       <div class="dp-page-actions">
-        <a-button icon="reload" @click="loadTasks">刷新</a-button>
+        <a-button icon="reload" @click="reloadTasks">刷新</a-button>
         <a-button type="primary" icon="plus" @click="openCreate">新建任务</a-button>
       </div>
     </div>
 
     <a-card :bordered="false" class="dp-card">
+      <div class="dp-type-bar">
+        <button
+          type="button"
+          class="dp-type-tab"
+          :class="{ active: !taskTypeFilter }"
+          @click="selectTaskType(undefined)"
+        >
+          <a-icon type="appstore" />
+          <span>全部题型</span>
+          <span class="dp-type-count">{{ totalTaskTypeCount }}</span>
+        </button>
+        <button
+          v-for="t in taskTypeSummaries"
+          :key="t.taskType"
+          type="button"
+          class="dp-type-tab"
+          :class="{ active: taskTypeFilter === t.taskType }"
+          @click="selectTaskType(t.taskType)"
+        >
+          <a-icon :type="metaOf(t.taskType).icon" :style="{ color: metaOf(t.taskType).color }" />
+          <span>{{ metaOf(t.taskType).name }}</span>
+          <span class="dp-type-count">{{ t.cnt }}</span>
+        </button>
+        <span v-if="!taskTypeSummaries.length && !loading" class="dp-type-empty">暂无任务</span>
+      </div>
+
       <div class="dp-filters">
         <a-input
           v-model="filters.keyword"
           placeholder="搜索任务名称/编码"
           allow-clear
           style="width: 220px"
-          @pressEnter="loadTasks"
+          @pressEnter="reloadTasks"
         />
         <a-select v-model="filters.dataType" placeholder="数据类型" allow-clear style="width: 130px">
           <a-select-option v-for="t in dataTypes" :key="t.code" :value="t.code">{{ t.name }}</a-select-option>
@@ -26,8 +52,12 @@
         <a-select v-model="filters.status" placeholder="状态" allow-clear style="width: 130px">
           <a-select-option v-for="(v, k) in statusMap" :key="k" :value="k">{{ v.text }}</a-select-option>
         </a-select>
-        <a-button type="primary" @click="loadTasks">查询</a-button>
+        <a-button type="primary" @click="reloadTasks">查询</a-button>
         <a-button @click="resetFilters">重置</a-button>
+        <span v-if="taskTypeFilter" class="dp-type-selected">
+          当前分类：{{ metaOf(taskTypeFilter).name }}
+          <a @click="selectTaskType(undefined)">查看全部</a>
+        </span>
       </div>
 
       <a-table
@@ -42,12 +72,20 @@
         <template slot="dataType" slot-scope="text">
           <a-tag color="blue">{{ typeName(text) }}</a-tag>
         </template>
+        <template slot="taskType" slot-scope="text">
+          <span
+            class="dp-type-pill"
+            :style="{ color: metaOf(text).color, background: metaOf(text).bg }"
+          >
+            <a-icon :type="metaOf(text).icon" /> {{ metaOf(text).name }}
+          </span>
+        </template>
         <template slot="progress" slot-scope="text, record">
           <span class="dp-mono">{{ record.claimedItems }}/{{ record.submittedItems }}/{{ record.acceptedItems }}</span>
           <span class="dp-muted"> / {{ record.totalItems }}</span>
         </template>
         <template slot="status" slot-scope="text">
-          <a-badge :status="statusMap[text] ? statusMap[text].badge : 'default'" :text="statusText(text)" />
+          <span class="dp-status" :class="taskStatusTone(text)">{{ statusText(text) }}</span>
         </template>
         <template slot="actions" slot-scope="text, record">
           <a @click="openDetail(record)">工作项</a>
@@ -73,6 +111,7 @@
 
     <!-- 新建任务 -->
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       title="新建标注任务"
       :confirm-loading="creating"
@@ -116,9 +155,9 @@
         <a-row :gutter="16">
           <a-col :span="12">
             <a-form-item label="标注模板" required>
-              <a-select v-model="form.templateId" @change="onTemplateChange">
-                <a-select-option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">
-                  {{ tpl.templateName }}（{{ tpl.taskType }}）
+              <a-select v-model="form.templateId" placeholder="请选择与数据集类型匹配的标注模板" @change="onTemplateChange">
+                <a-select-option v-for="tpl in availableTemplates" :key="tpl.id" :value="tpl.id">
+                  {{ tpl.templateName }}（{{ metaOf(tpl.taskType).name }}）
                 </a-select-option>
               </a-select>
             </a-form-item>
@@ -130,6 +169,28 @@
                   {{ g.title }}（{{ g.versionNo }}）
                 </a-select-option>
               </a-select>
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-row :gutter="16">
+          <a-col :span="12">
+            <a-form-item label="题型">
+              <a-input
+                class="dp-auto-input"
+                :value="formTaskType"
+                disabled
+                placeholder="选择标注模板后自动带出"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="数据类型">
+              <a-input
+                class="dp-auto-input"
+                :value="formDataType"
+                disabled
+                placeholder="选择数据集后自动带出"
+              />
             </a-form-item>
           </a-col>
         </a-row>
@@ -182,7 +243,7 @@
     </a-modal>
 
     <!-- 工作项 -->
-    <a-drawer :visible="detailVisible" :width="980" title="任务工作项" @close="detailVisible = false">
+    <a-drawer :visible="detailVisible" :width="980" title="任务工作项" wrap-class-name="dp-ui" @close="detailVisible = false">
       <div v-if="detail && detail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
@@ -190,8 +251,13 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ detail.taskCode }}</span>
               <a-tag color="blue">{{ typeName(detail.dataType) }}</a-tag>
-              <a-tag>{{ detail.taskType }}</a-tag>
-              <a-badge :status="statusMap[detail.status] ? statusMap[detail.status].badge : 'default'" :text="statusText(detail.status)" />
+              <span
+                class="dp-type-pill"
+                :style="{ color: metaOf(detail.taskType).color, background: metaOf(detail.taskType).bg }"
+              >
+                <a-icon :type="metaOf(detail.taskType).icon" /> {{ metaOf(detail.taskType).name }}
+              </span>
+              <span class="dp-status" :class="taskStatusTone(detail.status)">{{ statusText(detail.status) }}</span>
             </div>
           </div>
           <div class="dp-detail-stats">
@@ -232,7 +298,7 @@
             <span v-else class="dp-content-cell">{{ record.content || '-' }}</span>
           </template>
           <template slot="status" slot-scope="text">
-            <a-tag :color="wiColor(text)">{{ wiStatusMap[text] || text }}</a-tag>
+            <span class="dp-status" :class="wiTone(text)">{{ wiStatusMap[text] || text }}</span>
           </template>
         </a-table>
       </div>
@@ -242,6 +308,7 @@
 
 <script>
 import dpService from '../data/dpService'
+import { taskTypeMeta } from '../utils/dpTaskTypes'
 
 const DATA_TYPES = [
   { code: 'IMAGE', name: '图片' },
@@ -281,10 +348,13 @@ export default {
       pageNum: 1,
       pageSize: 10,
       loading: false,
+      taskTypeFilter: undefined,
+      taskTypeSummaries: [],
       filters: { keyword: '', dataType: undefined, status: undefined },
       columns: [
         { title: '编码', dataIndex: 'taskCode', width: 160 },
         { title: '名称', dataIndex: 'taskName', width: 200 },
+        { title: '题型', dataIndex: 'taskType', width: 120, scopedSlots: { customRender: 'taskType' } },
         { title: '数据集', dataIndex: 'datasetName', width: 160 },
         { title: '类型', dataIndex: 'dataType', width: 80, scopedSlots: { customRender: 'dataType' } },
         { title: '进度（领/交/收/总）', scopedSlots: { customRender: 'progress' }, width: 170 },
@@ -336,6 +406,29 @@ export default {
         showSizeChanger: true,
         showTotal: total => `共 ${total} 个工作项`
       }
+    },
+    totalTaskTypeCount() {
+      return this.taskTypeSummaries.reduce((sum, item) => sum + Number(item.cnt || 0), 0)
+    },
+    selectedTemplate() {
+      return this.templates.find(t => t.id === this.form.templateId) || null
+    },
+    selectedDataset() {
+      return this.datasets.find(d => d.id === this.form.datasetId) || null
+    },
+    formTaskType() {
+      const tpl = this.selectedTemplate
+      if (!tpl) return ''
+      return this.metaOf(tpl.taskType).name
+    },
+    formDataType() {
+      const ds = this.selectedDataset
+      return ds ? this.typeName(ds.dataType) : ''
+    },
+    availableTemplates() {
+      const ds = this.selectedDataset
+      if (!ds) return this.templates
+      return this.templates.filter(t => !t.dataType || t.dataType === ds.dataType)
     }
   },
   mounted() {
@@ -360,13 +453,19 @@ export default {
         requirement: ''
       }
     },
+    reloadTasks() {
+      this.pageNum = 1
+      this.loadTasks()
+    },
     loadTasks() {
       this.loading = true
+      this.loadTaskTypeSummary()
       dpService
         .taskPage({
           keyword: this.filters.keyword || undefined,
           dataType: this.filters.dataType || undefined,
           status: this.filters.status || undefined,
+          taskType: this.taskTypeFilter || undefined,
           pageNum: this.pageNum,
           pageSize: this.pageSize
         })
@@ -379,10 +478,33 @@ export default {
           this.loading = false
         })
     },
-    resetFilters() {
-      this.filters = { keyword: '', dataType: undefined, status: undefined }
+    loadTaskTypeSummary() {
+      dpService
+        .taskTypeSummary({
+          keyword: this.filters.keyword || undefined,
+          dataType: this.filters.dataType || undefined,
+          status: this.filters.status || undefined
+        })
+        .then(res => {
+          this.taskTypeSummaries = res.data || []
+        })
+        .catch(() => {
+          this.taskTypeSummaries = []
+        })
+    },
+    selectTaskType(type) {
+      this.taskTypeFilter = type || undefined
       this.pageNum = 1
       this.loadTasks()
+    },
+    resetFilters() {
+      this.filters = { keyword: '', dataType: undefined, status: undefined }
+      this.taskTypeFilter = undefined
+      this.pageNum = 1
+      this.loadTasks()
+    },
+    metaOf(code) {
+      return taskTypeMeta(code)
     },
     onTableChange(pagination) {
       this.pageNum = pagination.current
@@ -406,6 +528,13 @@ export default {
     onDatasetChange(datasetId) {
       this.form.datasetVersionId = undefined
       this.versions = []
+      const ds = (this.datasets || []).find(d => d.id === datasetId)
+      const tpl = (this.templates || []).find(t => t.id === this.form.templateId)
+      if (!ds || !tpl || (tpl.dataType && tpl.dataType !== ds.dataType)) {
+        this.form.templateId = undefined
+        this.form.guidelineId = undefined
+        this.guidelines = []
+      }
       if (!datasetId) return
       this.versionLoading = true
       dpService
@@ -498,12 +627,21 @@ export default {
       this.wiPageSize = pagination.pageSize
       this.loadWorkItems()
     },
-    wiColor(status) {
-      if (status === 'ACCEPTED' || status === 'QC_PASSED') return 'green'
-      if (status === 'QC_REJECTED') return 'red'
-      if (status === 'SUBMITTED') return 'orange'
-      if (status === 'PENDING') return 'default'
-      return 'blue'
+    taskStatusTone(status) {
+      const tones = { DRAFT: 'is-warning', PUBLISHED: 'is-info', IN_PROGRESS: 'is-success', COMPLETED: 'is-success', CLOSED: 'is-neutral' }
+      return tones[status] || 'is-neutral'
+    },
+    wiTone(status) {
+      const tones = {
+        PENDING: 'is-neutral',
+        CLAIMED: 'is-info',
+        IN_PROGRESS: 'is-info',
+        SUBMITTED: 'is-warning',
+        QC_PASSED: 'is-success',
+        QC_REJECTED: 'is-danger',
+        ACCEPTED: 'is-success'
+      }
+      return tones[status] || 'is-neutral'
     },
     statusText(code) {
       return TASK_STATUS[code] ? TASK_STATUS[code].text : (code || '-')
@@ -638,5 +776,13 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
+}
+.dp-auto-input[disabled] {
+  background: #f4f8f7;
+  border-color: #dfe9e7;
+  color: #33424f;
+  -webkit-text-fill-color: #33424f;
+  cursor: not-allowed;
+  opacity: 1;
 }
 </style>

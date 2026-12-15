@@ -33,8 +33,7 @@
         @change="onTableChange"
       >
         <template slot="status" slot-scope="text">
-          <a-badge :status="text === 'READY' || text === 'SYNCED' ? 'success' : text === 'FAILED' ? 'error' : 'default'"
-                   :text="statusText(text)" />
+          <span class="dp-status" :class="text === 'READY' || text === 'SYNCED' ? 'is-success' : text === 'FAILED' ? 'is-danger' : 'is-neutral'">{{ statusText(text) }}</span>
         </template>
         <template slot="manifest" slot-scope="text">
           <span class="dp-mono dp-muted">{{ shortText(text) }}</span>
@@ -47,7 +46,7 @@
       </a-table>
     </a-card>
 
-    <a-modal v-model="syncVisible" title="同步知识包" :confirm-loading="syncing" ok-text="同步" @ok="submitSync">
+    <a-modal v-model="syncVisible" title="同步知识包" wrap-class-name="dp-ui" :confirm-loading="syncing" ok-text="同步" @ok="submitSync">
       <a-form layout="vertical">
         <a-form-item label="同步目标">
           <a-select v-model="syncForm.targetType">
@@ -63,13 +62,12 @@
       </a-form>
     </a-modal>
 
-    <a-modal v-model="logVisible" title="同步记录" :footer="null" width="680px">
+    <a-modal v-model="logVisible" title="同步记录" wrap-class-name="dp-ui" :footer="null" width="680px">
       <a-table :columns="logColumns" :data-source="syncLogs" row-key="id" size="small" :pagination="false" />
     </a-modal>
-  </div>
-</template>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       :title="isKb ? '生成知识包' : '生成训练包'"
       :confirm-loading="creating"

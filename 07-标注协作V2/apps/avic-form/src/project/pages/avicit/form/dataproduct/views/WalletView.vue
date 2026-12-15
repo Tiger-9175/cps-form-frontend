@@ -62,7 +62,7 @@
             @change="onSettleTableChange"
           >
             <template slot="status" slot-scope="text">
-              <a-badge :status="text === 'PAID' ? 'success' : 'warning'" :text="text === 'PAID' ? '已发放' : '待发放'" />
+              <span class="dp-status" :class="text === 'PAID' ? 'is-success' : 'is-warning'">{{ text === 'PAID' ? '已发放' : '待发放' }}</span>
             </template>
             <template slot="actions" slot-scope="text, record">
               <a @click="openItems(record)">明细</a>
@@ -81,7 +81,7 @@
       </a-tabs>
     </a-card>
 
-    <a-modal v-model="settleVisible" title="生成结算批次" :confirm-loading="settling" ok-text="生成" @ok="createSettlement">
+    <a-modal v-model="settleVisible" title="生成结算批次" wrap-class-name="dp-ui" :confirm-loading="settling" ok-text="生成" @ok="createSettlement">
       <a-form layout="vertical">
         <a-form-item label="周期开始（可选）">
           <a-input v-model="settleForm.periodStart" placeholder="2026-12-01" />
@@ -93,7 +93,7 @@
       </a-form>
     </a-modal>
 
-    <a-modal v-model="itemsVisible" title="结算明细" :footer="null" width="720px">
+    <a-modal v-model="itemsVisible" title="结算明细" wrap-class-name="dp-ui" :footer="null" width="720px">
       <a-table :columns="itemColumns" :data-source="settleItems" row-key="id" size="small" :pagination="false" />
     </a-modal>
   </div>

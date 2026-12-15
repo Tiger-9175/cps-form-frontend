@@ -3,7 +3,7 @@
     <div class="dp-page-head">
       <div>
         <h2>我的任务</h2>
-        <p>领取工作项、编辑标注结果并提交；被驳回的工作项会回到这里。</p>
+        <p>领取工作项、在可视化标注工作台完成标注并提交；被驳回的工作项会回到这里。</p>
       </div>
       <div class="dp-page-actions">
         <a-button icon="reload" @click="reload">刷新</a-button>
@@ -13,6 +13,32 @@
     <a-card :bordered="false" class="dp-card">
       <a-tabs v-model="tab" @change="reload">
         <a-tab-pane key="pool" tab="待领取">
+          <div class="dp-type-bar">
+            <button
+              type="button"
+              class="dp-type-tab"
+              :class="{ active: !poolTypeFilter }"
+              @click="selectPoolType(undefined)"
+            >
+              <a-icon type="appstore" />
+              <span>全部题型</span>
+              <span class="dp-type-count">{{ totalPoolTypeCount }}</span>
+            </button>
+            <button
+              v-for="t in poolTypeSummaries"
+              :key="t.taskType"
+              type="button"
+              class="dp-type-tab"
+              :class="{ active: poolTypeFilter === t.taskType }"
+              @click="selectPoolType(t.taskType)"
+            >
+              <a-icon :type="metaOf(t.taskType).icon" :style="{ color: metaOf(t.taskType).color }" />
+              <span>{{ metaOf(t.taskType).name }}</span>
+              <span class="dp-type-count">{{ t.cnt }}</span>
+            </button>
+            <span v-if="!poolTypeSummaries.length && !loading" class="dp-type-empty">暂无可领取工作项</span>
+          </div>
+
           <div class="dp-filters">
             <a-input
               v-model="keyword"
@@ -22,6 +48,10 @@
               @pressEnter="reload"
             />
             <a-button type="primary" @click="reload">查询</a-button>
+            <span v-if="poolTypeFilter" class="dp-type-selected">
+              当前分类：{{ metaOf(poolTypeFilter).name }}
+              <a @click="selectPoolType(undefined)">查看全部</a>
+            </span>
           </div>
           <a-table
             :columns="poolColumns"
@@ -36,22 +66,60 @@
               <div>{{ record.taskName }}</div>
               <div class="dp-mono dp-muted">{{ record.taskCode }}</div>
             </template>
+            <template slot="taskType" slot-scope="text">
+              <span
+                class="dp-type-pill"
+                :style="{ color: metaOf(text).color, background: metaOf(text).bg }"
+              >
+                <a-icon :type="metaOf(text).icon" /> {{ metaOf(text).name }}
+              </span>
+            </template>
             <template slot="sample" slot-scope="text, record">
               <span v-if="record.fileName" class="dp-mono">{{ record.fileName }}</span>
               <span v-else class="dp-content-cell">{{ record.content || '-' }}</span>
             </template>
             <template slot="actions" slot-scope="text, record">
-              <a @click="claim(record)">领取</a>
+              <a class="dp-claim-link" @click="claim(record)">领取</a>
             </template>
           </a-table>
         </a-tab-pane>
 
         <a-tab-pane key="mine" tab="我的工作项">
+          <div class="dp-type-bar">
+            <button
+              type="button"
+              class="dp-type-tab"
+              :class="{ active: !taskTypeFilter }"
+              @click="selectType(undefined)"
+            >
+              <a-icon type="appstore" />
+              <span>全部题型</span>
+              <span class="dp-type-count">{{ totalTypeCount }}</span>
+            </button>
+            <button
+              v-for="t in typeSummaries"
+              :key="t.taskType"
+              type="button"
+              class="dp-type-tab"
+              :class="{ active: taskTypeFilter === t.taskType }"
+              @click="selectType(t.taskType)"
+            >
+              <a-icon :type="metaOf(t.taskType).icon" :style="{ color: metaOf(t.taskType).color }" />
+              <span>{{ metaOf(t.taskType).name }}</span>
+              <span class="dp-type-count">{{ t.cnt }}</span>
+            </button>
+            <span v-if="!typeSummaries.length && !loading" class="dp-type-empty">暂无分配给我的工作项</span>
+          </div>
+
           <div class="dp-filters">
             <a-select v-model="status" placeholder="状态" allow-clear style="width: 140px" @change="reload">
               <a-select-option v-for="(v, k) in statusMap" :key="k" :value="k">{{ v }}</a-select-option>
             </a-select>
             <a-button type="primary" @click="reload">查询</a-button>
+            <span v-if="taskTypeFilter" class="dp-type-selected">
+              当前分类：{{ metaOf(taskTypeFilter).name }}
+              <a @click="selectType(undefined)">查看全部</a>
+            </span>
           </div>
           <a-table
             :columns="mineColumns"
@@ -64,14 +132,24 @@
           >
             <template slot="task" slot-scope="text, record">
               <div>{{ record.taskName }}</div>
-              <div class="dp-mono dp-muted">{{ record.taskCode }}</div>
+              <div class="dp-mono dp-muted">
+                {{ record.taskCode }} · {{ dataTypeName(record.dataType) }}
+              </div>
+            </template>
+            <template slot="taskType" slot-scope="text">
+              <span
+                class="dp-type-pill"
+                :style="{ color: metaOf(text).color, background: metaOf(text).bg }"
+              >
+                <a-icon :type="metaOf(text).icon" /> {{ metaOf(text).name }}
+              </span>
             </template>
             <template slot="sample" slot-scope="text, record">
               <span v-if="record.fileName" class="dp-mono">{{ record.fileName }}</span>
               <span v-else class="dp-content-cell">{{ record.content || '-' }}</span>
             </template>
             <template slot="status" slot-scope="text">
-              <a-tag :color="statusColor(text)">{{ statusMap[text] || text }}</a-tag>
+              <span class="dp-status" :class="statusTone(text)">{{ statusMap[text] || text }}</span>
             </template>
             <template slot="actions" slot-scope="text, record">
               <a v-if="canEdit(record.status)" @click="openWork(record)">标注</a>
@@ -82,78 +160,14 @@
       </a-tabs>
     </a-card>
 
-    <a-drawer :visible="workVisible" :width="760" title="标注工作台" @close="workVisible = false">
-      <div v-if="current.id" class="dp-work">
-        <div class="dp-work-head">
-          <div>
-            <div class="dp-work-title">{{ current.taskName }} · 第 {{ current.itemNo }} 条</div>
-            <div class="dp-detail-meta">
-              <a-tag :color="statusColor(current.status)">{{ statusMap[current.status] || current.status }}</a-tag>
-              <span class="dp-mono">{{ current.itemKey }}</span>
-              <span v-if="current.qcRemark" class="dp-danger">质检意见：{{ current.qcRemark }}</span>
-            </div>
-          </div>
-          <a href="javascript:;" @click="loadHistory">提交历史</a>
-        </div>
-
-        <template v-if="editing">
-          <div class="dp-section-head"><span>样本</span></div>
-          <div class="dp-sample-box">
-            <img
-              v-if="isImage"
-              :src="current.fileUrl"
-              class="dp-image"
-              alt="sample"
-            />
-            <a v-else-if="current.fileUrl" :href="current.fileUrl" target="_blank" rel="noopener">
-              {{ current.fileName || current.fileUrl }}
-            </a>
-            <pre v-if="!isImage" class="dp-pre">{{ current.content || '（无文本内容）' }}</pre>
-          </div>
-
-          <div class="dp-section-head dp-mt">
-            <span>标注结果（JSON）</span>
-            <span class="dp-section-actions">
-              <a-button size="small" :loading="saving" @click="saveDraft">保存草稿</a-button>
-              <a-button size="small" type="primary" :loading="submitting" @click="submit">提交</a-button>
-            </span>
-          </div>
-          <a-textarea
-            v-model="resultJson"
-            :rows="10"
-            placeholder='{"labels":[{"key":"defect","x":10,"y":10,"w":100,"h":80}]}'
-          />
-          <p class="dp-hint">提交前会校验 JSON 格式；提交后进入质检队列。</p>
-        </template>
-
-        <template v-else>
-          <div class="dp-section-head"><span>提交结果</span></div>
-          <pre class="dp-pre">{{ current.resultJson || '（暂无提交）' }}</pre>
-        </template>
-
-        <template v-if="history.length">
-          <div class="dp-section-head dp-mt"><span>提交记录</span></div>
-          <a-table
-            :columns="historyColumns"
-            :data-source="history"
-            row-key="id"
-            size="small"
-            :pagination="false"
-          >
-            <template slot="status" slot-scope="text">
-              <a-tag :color="text === 'APPROVED' ? 'green' : text === 'REJECTED' ? 'red' : 'orange'">
-                {{ text === 'APPROVED' ? '已通过' : text === 'REJECTED' ? '已驳回' : '待质检' }}
-              </a-tag>
-            </template>
-          </a-table>
-        </template>
-      </div>
-    </a-drawer>
+    <workbench-modal ref="workbench" @saved="onWorkSaved" @submitted="onWorkSubmitted" />
   </div>
 </template>
 
 <script>
 import dpService from '../data/dpService'
+import WorkbenchModal from '../components/WorkbenchModal.vue'
+import { taskTypeMeta, dataTypeText } from '../utils/dpTaskTypes'
 
 const STATUS = {
   PENDING: '待领取',
@@ -167,42 +181,37 @@ const STATUS = {
 
 export default {
   name: 'DpMyTasksView',
+  components: { WorkbenchModal },
   data() {
     return {
       tab: 'pool',
       statusMap: STATUS,
       keyword: '',
       status: undefined,
+      taskTypeFilter: undefined,
+      typeSummaries: [],
+      poolTypeFilter: undefined,
+      poolTypeSummaries: [],
       rows: [],
       total: 0,
       pageNum: 1,
       pageSize: 10,
       loading: false,
       poolColumns: [
-        { title: '任务', scopedSlots: { customRender: 'task' }, width: 200 },
+        { title: '任务', scopedSlots: { customRender: 'task' }, width: 220 },
+        { title: '题型', dataIndex: 'taskType', width: 120, scopedSlots: { customRender: 'taskType' } },
         { title: '序号', dataIndex: 'itemNo', width: 70 },
         { title: '样本', scopedSlots: { customRender: 'sample' } },
         { title: '操作', width: 90, scopedSlots: { customRender: 'actions' } }
       ],
       mineColumns: [
-        { title: '任务', scopedSlots: { customRender: 'task' }, width: 200 },
+        { title: '任务', scopedSlots: { customRender: 'task' }, width: 220 },
+        { title: '题型', dataIndex: 'taskType', width: 120, scopedSlots: { customRender: 'taskType' } },
         { title: '序号', dataIndex: 'itemNo', width: 70 },
         { title: '样本', scopedSlots: { customRender: 'sample' } },
         { title: '状态', dataIndex: 'status', width: 100, scopedSlots: { customRender: 'status' } },
         { title: '提交次数', dataIndex: 'submitCount', width: 90 },
         { title: '操作', width: 80, scopedSlots: { customRender: 'actions' } }
-      ],
-      workVisible: false,
-      current: {},
-      resultJson: '',
-      saving: false,
-      submitting: false,
-      history: [],
-      historyColumns: [
-        { title: '版本', dataIndex: 'versionNo', width: 70 },
-        { title: '状态', dataIndex: 'status', width: 110, scopedSlots: { customRender: 'status' } },
-        { title: '提交人', dataIndex: 'submitBy', width: 110 },
-        { title: '质检意见', dataIndex: 'qcRemark' }
       ]
     }
   },
@@ -216,11 +225,11 @@ export default {
         showTotal: total => `共 ${total} 条`
       }
     },
-    editing() {
-      return this.canEdit(this.current.status)
+    totalTypeCount() {
+      return this.typeSummaries.reduce((sum, item) => sum + Number(item.cnt || 0), 0)
     },
-    isImage() {
-      return this.current.dataType === 'IMAGE' && !!this.current.fileUrl
+    totalPoolTypeCount() {
+      return this.poolTypeSummaries.reduce((sum, item) => sum + Number(item.cnt || 0), 0)
     }
   },
   mounted() {
@@ -230,6 +239,11 @@ export default {
     reload() {
       this.pageNum = 1
       this.load()
+      if (this.tab === 'pool') {
+        this.loadPoolSummary()
+      } else {
+        this.loadTypeSummary()
+      }
     },
     load() {
       this.loading = true
@@ -237,9 +251,11 @@ export default {
       let request
       if (this.tab === 'pool') {
         params.keyword = this.keyword || undefined
+        params.taskType = this.poolTypeFilter || undefined
         request = dpService.poolWorkItems(params)
       } else {
         params.status = this.status || undefined
+        params.taskType = this.taskTypeFilter || undefined
         request = dpService.myWorkItems(params)
       }
       request
@@ -252,6 +268,36 @@ export default {
           this.loading = false
         })
     },
+    loadTypeSummary() {
+      dpService
+        .myWorkItemsSummary({ status: this.status || undefined })
+        .then(res => {
+          this.typeSummaries = res.data || []
+        })
+        .catch(() => {
+          this.typeSummaries = []
+        })
+    },
+    loadPoolSummary() {
+      dpService
+        .poolWorkItemsSummary({ keyword: this.keyword || undefined })
+        .then(res => {
+          this.poolTypeSummaries = res.data || []
+        })
+        .catch(() => {
+          this.poolTypeSummaries = []
+        })
+    },
+    selectType(type) {
+      this.taskTypeFilter = type || undefined
+      this.pageNum = 1
+      this.load()
+    },
+    selectPoolType(type) {
+      this.poolTypeFilter = type || undefined
+      this.pageNum = 1
+      this.load()
+    },
     onTableChange(pagination) {
       this.pageNum = pagination.current
       this.pageSize = pagination.pageSize
@@ -260,78 +306,49 @@ export default {
     claim(record) {
       dpService
         .claimWorkItem(record.id)
-        .then(() => {
-          this.$message.success('已领取')
+        .then(res => {
+          const claimed = res.data || record
+          this.$message.success('已领取，进入可视化标注工作台')
           this.tab = 'mine'
           this.status = undefined
+          this.taskTypeFilter = undefined
           this.reload()
+          this.$nextTick(() => {
+            this.openWork(claimed)
+          })
         })
     },
     openWork(record) {
-      this.current = record
-      this.resultJson = this.pretty(record.draftJson || record.resultJson || '')
-      this.history = []
-      this.workVisible = true
-      this.loadHistory()
+      this.$refs.workbench.open(record)
     },
-    loadHistory() {
-      if (!this.current.id) return
-      dpService.workItemSubmissions(this.current.id).then(res => {
-        this.history = res.data || []
-      })
+    onWorkSaved() {
+      this.load()
+      this.loadTypeSummary()
     },
-    saveDraft() {
-      this.saving = true
-      dpService
-        .saveDraft(this.current.id, this.resultJson)
-        .then(res => {
-          this.current = (res.data || this.current)
-          this.$message.success('草稿已保存')
-        })
-        .finally(() => {
-          this.saving = false
-        })
-    },
-    submit() {
-      if (!this.resultJson || !this.resultJson.trim()) {
-        this.$message.warning('请填写标注结果')
-        return
-      }
-      try {
-        JSON.parse(this.resultJson)
-      } catch (e) {
-        this.$message.error('标注结果必须是合法 JSON')
-        return
-      }
-      this.submitting = true
-      dpService
-        .submitWorkItem(this.current.id, this.resultJson)
-        .then(() => {
-          this.$message.success('已提交，等待质检')
-          this.workVisible = false
-          this.load()
-        })
-        .finally(() => {
-          this.submitting = false
-        })
-    },
-    pretty(value) {
-      if (!value) return ''
-      try {
-        return JSON.stringify(JSON.parse(value), null, 2)
-      } catch (e) {
-        return value
-      }
+    onWorkSubmitted() {
+      this.load()
+      this.loadTypeSummary()
     },
     canEdit(status) {
       return status === 'CLAIMED' || status === 'IN_PROGRESS' || status === 'QC_REJECTED'
     },
-    statusColor(status) {
-      if (status === 'ACCEPTED' || status === 'QC_PASSED') return 'green'
-      if (status === 'QC_REJECTED') return 'red'
-      if (status === 'SUBMITTED') return 'orange'
-      if (status === 'PENDING') return 'default'
-      return 'blue'
+    metaOf(code) {
+      return taskTypeMeta(code)
+    },
+    dataTypeName(code) {
+      return dataTypeText(code)
+    },
+    statusTone(status) {
+      const tones = {
+        PENDING: 'is-neutral',
+        CLAIMED: 'is-info',
+        IN_PROGRESS: 'is-info',
+        SUBMITTED: 'is-warning',
+        QC_PASSED: 'is-success',
+        QC_REJECTED: 'is-danger',
+        ACCEPTED: 'is-success'
+      }
+      return tones[status] || 'is-neutral'
     }
   }
 }
@@ -358,6 +375,10 @@ export default {
   color: #5c6875;
   font-size: 13px;
 }
+.dp-page-actions {
+  display: flex;
+  gap: 8px;
+}
 .dp-card {
   background: #ffffff;
   border: 1px solid #dce3e9;
@@ -370,78 +391,80 @@ export default {
   gap: 8px;
   margin-bottom: 14px;
 }
-.dp-work-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #dce3e9;
-  margin-bottom: 12px;
-}
-.dp-work-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #17212b;
-}
-.dp-detail-meta {
+.dp-type-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
-  font-size: 12px;
-  color: #5c6875;
+  margin-bottom: 12px;
 }
-.dp-section-head {
-  display: flex;
+.dp-type-tab {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 4px 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #17212b;
-}
-.dp-section-actions {
-  display: flex;
-  gap: 8px;
-}
-.dp-mt {
-  margin-top: 18px;
-}
-.dp-sample-box {
-  padding: 10px;
-  background: #f7fafc;
-  border: 1px solid #dce3e9;
-  border-radius: 10px;
-}
-.dp-image {
-  max-width: 100%;
-  max-height: 320px;
-  border-radius: 8px;
-}
-.dp-pre {
-  margin: 0;
-  padding: 10px;
-  max-height: 220px;
-  overflow: auto;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #dfe8ec;
   background: #ffffff;
-  border: 1px solid #dce3e9;
-  border-radius: 8px;
-  font-family: "JetBrains Mono", Consolas, monospace;
-  font-size: 12px;
-  color: #17212b;
-  white-space: pre-wrap;
+  color: #45525d;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.16s ease;
 }
-.dp-hint {
-  margin: 6px 0 0;
-  font-size: 12px;
+.dp-type-tab:hover {
+  border-color: #0b6b5d;
+  color: #075247;
+}
+.dp-type-tab.active {
+  border-color: #0b6b5d;
+  background: #e7f2ef;
+  color: #075247;
+  font-weight: 600;
+}
+.dp-type-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f1f5f7;
   color: #5c6875;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+}
+.dp-type-tab.active .dp-type-count {
+  background: #0b6b5d;
+  color: #ffffff;
+}
+.dp-type-empty {
+  font-size: 12px;
+  color: #7b8794;
+}
+.dp-type-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4faf8;
+  color: #45605b;
+  font-size: 12px;
+}
+.dp-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dp-claim-link {
+  font-weight: 600;
 }
 .dp-muted {
   color: #5c6875;
-}
-.dp-danger {
-  color: #c2410c;
+  font-weight: 400;
 }
 .dp-mono {
   font-family: "JetBrains Mono", Consolas, monospace;
@@ -449,7 +472,7 @@ export default {
 }
 .dp-content-cell {
   display: inline-block;
-  max-width: 280px;
+  max-width: 340px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

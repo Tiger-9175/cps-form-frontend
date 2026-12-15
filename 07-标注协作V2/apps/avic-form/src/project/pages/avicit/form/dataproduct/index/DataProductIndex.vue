@@ -4,7 +4,7 @@
   MENU_URL=/dp<去连字符 path>，壳从 path 反解菜单。B1 只渲染占位页。
 -->
 <template>
-  <div class="dp-index">
+  <div class="dp-index dp-ui">
     <div v-if="embedMode" class="dp-embed">
       <component
         :is="currentComponent"
@@ -13,6 +13,7 @@
         :title="currentTitle"
         :subtitle="currentSubtitle"
         :mode="currentPath"
+        @navigate="navigateTo"
       />
       <div v-else class="dp-missing">
         <a-empty description="未找到对应页面，请检查菜单配置" />
@@ -74,6 +75,7 @@
             :title="currentTitle"
             :subtitle="currentSubtitle"
             :mode="currentPath"
+            @navigate="navigateTo"
           />
           <div v-else class="dp-missing">
             <a-empty description="未找到对应页面，请检查菜单配置" />
@@ -91,6 +93,8 @@ import '../styles/dataproduct.css'
 
 const COMPONENT_MAP = {
   PlaceholderView: () => import('../views/PlaceholderView.vue'),
+  GuideView: () => import('../views/GuideView.vue'),
+  DashboardView: () => import('../views/DashboardView.vue'),
   DatasetView: () => import('../views/DatasetView.vue'),
   SpecView: () => import('../views/SpecView.vue'),
   TaskView: () => import('../views/TaskView.vue'),
@@ -245,6 +249,11 @@ export default {
       this.currentPath = item.path
       this.applyPlatform(item.path)
       this.syncUrl()
+    },
+    navigateTo(path) {
+      if (!path) return
+      const item = allItems().find(x => x.path === path)
+      if (item) this.handleMenuClick(item)
     },
     goHome() {
       const first = allItems()[0]

@@ -42,8 +42,9 @@
           <a-tag color="purple">{{ text }}</a-tag>
         </template>
         <template slot="status" slot-scope="text">
-          <a-badge :status="text === 'PUBLISHED' ? 'success' : text === 'DRAFT' ? 'warning' : 'default'"
-                   :text="text === 'PUBLISHED' ? '已发布' : text === 'DRAFT' ? '草稿' : '已下线'" />
+          <span class="dp-status" :class="text === 'PUBLISHED' ? 'is-success' : text === 'DRAFT' ? 'is-warning' : 'is-neutral'">
+            {{ text === 'PUBLISHED' ? '已发布' : text === 'DRAFT' ? '草稿' : '已下线' }}
+          </span>
         </template>
         <template slot="actions" slot-scope="text, record">
           <a @click="openDetail(record)">用例</a>
@@ -55,6 +56,7 @@
     </a-card>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       title="生成评测集"
       :confirm-loading="creating"
@@ -85,7 +87,7 @@
       </a-form>
     </a-modal>
 
-    <a-drawer :visible="detailVisible" :width="900" title="评测集用例" @close="detailVisible = false">
+    <a-drawer :visible="detailVisible" :width="900" title="评测集用例" wrap-class-name="dp-ui" @close="detailVisible = false">
       <div v-if="detail && detail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
@@ -93,8 +95,9 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ detail.evalCode }}</span>
               <a-tag color="purple">{{ detail.evalType }}</a-tag>
-              <a-badge :status="detail.status === 'PUBLISHED' ? 'success' : 'warning'"
-                       :text="detail.status === 'PUBLISHED' ? '已发布' : '草稿'" />
+              <span class="dp-status" :class="detail.status === 'PUBLISHED' ? 'is-success' : 'is-warning'">
+                {{ detail.status === 'PUBLISHED' ? '已发布' : '草稿' }}
+              </span>
             </div>
           </div>
           <div class="dp-detail-stats">
@@ -134,7 +137,7 @@
             <span class="dp-mono">{{ record.passedCases }}/{{ record.totalCases }}（{{ text }}%）</span>
           </template>
           <template slot="status" slot-scope="text">
-            <a-tag :color="text === 'COMPLETED' ? 'green' : text === 'FAILED' ? 'red' : 'blue'">{{ text }}</a-tag>
+            <span class="dp-status" :class="text === 'COMPLETED' ? 'is-success' : text === 'FAILED' ? 'is-danger' : 'is-info'">{{ text }}</span>
           </template>
           <template slot="actions" slot-scope="text, record">
             <a @click="openResults(record)">结果</a>
@@ -143,7 +146,7 @@
       </div>
     </a-drawer>
 
-    <a-modal v-model="runVisible" title="执行评测" :confirm-loading="running" ok-text="开始" @ok="submitRun">
+    <a-modal v-model="runVisible" title="执行评测" wrap-class-name="dp-ui" :confirm-loading="running" ok-text="开始" @ok="submitRun">
       <a-form layout="vertical">
         <a-form-item label="运行名称">
           <a-input v-model="runForm.runName" placeholder="留空自动生成" />
@@ -171,11 +174,11 @@
       </a-form>
     </a-modal>
 
-    <a-modal v-model="resultsVisible" title="评测结果" :footer="null" width="900px">
+    <a-modal v-model="resultsVisible" title="评测结果" wrap-class-name="dp-ui" :footer="null" width="900px">
       <a-table :columns="resultColumns" :data-source="results" row-key="id" size="small"
                :pagination="{ pageSize: 10 }">
         <template slot="passed" slot-scope="text">
-          <a-tag :color="text === '1' ? 'green' : 'red'">{{ text === '1' ? '通过' : '未通过' }}</a-tag>
+          <span class="dp-status" :class="text === '1' ? 'is-success' : 'is-danger'">{{ text === '1' ? '通过' : '未通过' }}</span>
         </template>
         <template slot="question" slot-scope="text">
           <span class="dp-content-cell">{{ text || '-' }}</span>

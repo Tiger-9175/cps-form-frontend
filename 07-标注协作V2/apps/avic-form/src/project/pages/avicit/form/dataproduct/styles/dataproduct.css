@@ -315,3 +315,309 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==================== 标注协作 V2 · 表格与状态视觉升级 ====================
+ * .dp-ui 同时挂在主壳根节点、弹窗/抽屉的 wrap-class-name 上（Portal 到 body 后
+ * 仍能命中同一套样式）。表格整体更宽松、更圆滑；状态徽标使用高饱和实底 +
+ * 白色粗体文字，与底色保持 ≥ 6:1 的对比度。
+ */
+
+/* 卡片与筛选区间距更宽松 */
+.dp-ui .dp-page .dp-card {
+  border: 1px solid #e0e9ec;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 46, 51, 0.045);
+}
+
+.dp-ui .dp-page .dp-card > .ant-card-body {
+  padding: 22px 24px 24px;
+}
+
+.dp-ui .dp-page > .dp-page-head {
+  margin-bottom: 18px;
+}
+
+.dp-ui .dp-filters {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* 表格外框：大圆角 + 柔和描边 + 轻阴影 */
+.dp-ui .ant-table-wrapper .ant-table {
+  border: 1px solid #e2ebee;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(16, 48, 52, 0.035);
+}
+
+.dp-ui .ant-table-wrapper .ant-table .ant-table-content {
+  overflow-x: auto;
+}
+
+.dp-ui .ant-table-wrapper .ant-table table {
+  border-radius: 16px;
+}
+
+/* small 表格去掉 AntD 默认的左右内缩，让外框完整圆角贴合 */
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-body,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-body {
+  margin: 0;
+}
+
+/* 表头：更宽松的留白 + 柔和品牌底色 */
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-body > table > .ant-table-thead > tr > th,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-thead > tr > th,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-header > table > .ant-table-thead > tr > th,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-header > table > .ant-table-thead > tr > th {
+  padding: 14px 16px;
+  background: #f2f8f7;
+  border-bottom: 1px solid #dfe9e7;
+  color: #33424f;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+/* 单元格：更大的行高与内边距 */
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-body > table > .ant-table-tbody > tr > td,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-tbody > tr > td,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-header > table > .ant-table-tbody > tr > td,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-header > table > .ant-table-tbody > tr > td {
+  padding: 15px 16px;
+  border-bottom: 1px solid #edf2f4;
+  color: #1f2d3a;
+  font-size: 14px;
+  line-height: 1.65;
+  transition: background-color 0.2s ease;
+}
+
+/* 抽屉 / 弹窗内 small 表格：比主表略紧凑，但仍比 AntD 默认宽松 */
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-body > table > .ant-table-thead > tr > th,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-thead > tr > th,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-header > table > .ant-table-thead > tr > th {
+  padding: 12px 14px;
+  background: #f2f8f7;
+  border-bottom: 1px solid #dfe9e7;
+}
+
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-body > table > .ant-table-tbody > tr > td,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-tbody > tr > td,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-header > table > .ant-table-tbody > tr > td {
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  border-bottom: 1px solid #edf2f4;
+}
+
+/* 斑马纹：极浅底色提升长表格可读性 */
+.dp-ui .ant-table-wrapper .ant-table .ant-table-tbody > tr:nth-child(even) > td {
+  background: #fafcfc;
+}
+
+/* 行悬停：柔和品牌色高亮，过渡平滑 */
+.dp-ui .ant-table-wrapper .ant-table .ant-table-tbody > tr:hover:not(.ant-table-expanded-row):not(.ant-table-row-selected) > td {
+  background: #eef7f5;
+}
+
+/* 最后一行去掉底部分隔线，避免与外框叠出双线 */
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-body > table > .ant-table-tbody > tr:last-child > td,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-tbody > tr:last-child > td,
+.dp-ui .ant-table-wrapper .ant-table > .ant-table-content > .ant-table-scroll > .ant-table-header > table > .ant-table-tbody > tr:last-child > td,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-body > table > .ant-table-tbody > tr:last-child > td,
+.dp-ui .ant-table-wrapper .ant-table-small > .ant-table-content > .ant-table-scroll > .ant-table-body > table > .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* 空状态留白更充裕 */
+.dp-ui .ant-table-wrapper .ant-table .ant-table-placeholder {
+  padding: 36px 16px;
+  background: #ffffff;
+  border-top: 0;
+  color: #7b8794;
+}
+
+/* 分页：更圆润的页码按钮 + 更宽松的上下间距 */
+.dp-ui .ant-table-wrapper .ant-table-pagination.ant-pagination {
+  float: right;
+  margin: 18px 0 2px;
+}
+
+.dp-ui .ant-pagination-item,
+.dp-ui .ant-pagination-prev,
+.dp-ui .ant-pagination-next,
+.dp-ui .ant-pagination-jump-prev,
+.dp-ui .ant-pagination-jump-next {
+  border-radius: 10px;
+}
+
+.dp-ui .ant-pagination-item {
+  border-color: #dfe9e7;
+}
+
+.dp-ui .ant-pagination-item:hover {
+  border-color: #0b6b5d;
+}
+
+.dp-ui .ant-pagination-item:hover a {
+  color: #0b6b5d;
+}
+
+.dp-ui .ant-pagination-item-active {
+  border-color: #0b6b5d;
+  background: #e7f2ef;
+  font-weight: 600;
+}
+
+.dp-ui .ant-pagination-item-active a {
+  color: #075247;
+}
+
+/* 表格内标签与按钮同步使用圆润造型 */
+.dp-ui .ant-tag {
+  border-radius: 999px;
+  padding: 1px 10px;
+  line-height: 1.7;
+}
+
+.dp-ui .ant-btn {
+  border-radius: 8px;
+}
+
+.dp-ui .ant-btn-sm {
+  border-radius: 6px;
+}
+
+/* 状态徽标：高饱和实底 + 白色文字，值域与底色对比鲜明（均 ≥ 6.4:1） */
+.dp-ui .dp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #475569;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.dp-ui .dp-status::before {
+  content: "";
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.92;
+}
+
+.dp-ui .dp-status.is-success {
+  background: #0b6b5d;
+}
+
+.dp-ui .dp-status.is-info {
+  background: #1d4ed8;
+}
+
+.dp-ui .dp-status.is-warning {
+  background: #9a4708;
+}
+
+.dp-ui .dp-status.is-danger {
+  background: #b91c1c;
+}
+
+.dp-ui .dp-status.is-neutral {
+  background: #475569;
+}
+
+.dp-ui .dp-status.is-purple {
+  background: #6d28d9;
+}
+
+/* ==================== 题型分类条（任务 / 工作项 / 质检队列统一分类） ==================== */
+.dp-ui .dp-type-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dp-ui .dp-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #dfe8ec;
+  background: #ffffff;
+  color: #45525d;
+  font-size: 12.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.dp-ui .dp-type-tab:hover {
+  border-color: #0b6b5d;
+  color: #075247;
+  background: #f4faf8;
+}
+.dp-ui .dp-type-tab.active {
+  border-color: #0b6b5d;
+  background: #e7f2ef;
+  color: #075247;
+  font-weight: 600;
+}
+.dp-ui .dp-type-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f1f5f7;
+  color: #5c6875;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  font-weight: 500;
+}
+.dp-ui .dp-type-tab.active .dp-type-count {
+  background: #0b6b5d;
+  color: #ffffff;
+}
+.dp-ui .dp-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.dp-ui .dp-type-empty {
+  font-size: 12px;
+  color: #7b8794;
+}
+.dp-ui .dp-type-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f4faf8;
+  color: #45605b;
+  font-size: 12px;
+}
+.dp-ui .dp-type-selected a {
+  color: #0b6b5d;
+  font-weight: 600;
+}

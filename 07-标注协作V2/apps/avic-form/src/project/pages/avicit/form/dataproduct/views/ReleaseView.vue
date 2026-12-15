@@ -45,7 +45,7 @@
           <a-tag :color="typeColor(text)">{{ typeName(text) }}</a-tag>
         </template>
         <template slot="status" slot-scope="text">
-          <a-badge :status="statusMap[text] ? statusMap[text].badge : 'default'" :text="statusText(text)" />
+          <span class="dp-status" :class="statusTone(text)">{{ statusText(text) }}</span>
         </template>
         <template slot="hash" slot-scope="text">
           <span class="dp-mono dp-muted">{{ shortHash(text) }}</span>
@@ -67,6 +67,7 @@
     </a-card>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       title="构建发布物"
       :confirm-loading="creating"
@@ -98,7 +99,7 @@
       </a-form>
     </a-modal>
 
-    <a-drawer :visible="detailVisible" :width="980" title="发布物详情" @close="detailVisible = false">
+    <a-drawer :visible="detailVisible" :width="980" title="发布物详情" wrap-class-name="dp-ui" @close="detailVisible = false">
       <div v-if="detail && detail.id" class="dp-detail">
         <div class="dp-detail-head">
           <div>
@@ -106,7 +107,7 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ detail.releaseCode }}</span>
               <a-tag :color="typeColor(detail.releaseType)">{{ typeName(detail.releaseType) }}</a-tag>
-              <a-badge :status="statusMap[detail.status] ? statusMap[detail.status].badge : 'default'" :text="statusText(detail.status)" />
+              <span class="dp-status" :class="statusTone(detail.status)">{{ statusText(detail.status) }}</span>
               <span>{{ detail.datasetName }}</span>
             </div>
           </div>
@@ -382,6 +383,10 @@ export default {
     },
     statusText(code) {
       return RELEASE_STATUS[code] ? RELEASE_STATUS[code].text : (code || '-')
+    },
+    statusTone(code) {
+      const tones = { DRAFT: 'is-warning', BUILT: 'is-info', PUBLISHED: 'is-success', DEPRECATED: 'is-neutral' }
+      return tones[code] || 'is-neutral'
     },
     typeName(code) {
       return { TRAINING: '训练', KNOWLEDGE: '知识', EVAL: '评测' }[code] || code

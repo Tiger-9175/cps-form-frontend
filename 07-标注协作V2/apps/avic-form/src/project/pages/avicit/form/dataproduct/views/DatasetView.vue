@@ -44,7 +44,7 @@
           <a-tag color="blue">{{ typeName(text) }}</a-tag>
         </template>
         <template slot="status" slot-scope="text">
-          <a-badge :status="text === 'ENABLED' ? 'success' : 'default'" :text="text === 'ENABLED' ? '启用' : '停用'" />
+          <span class="dp-status" :class="text === 'ENABLED' ? 'is-success' : 'is-neutral'">{{ text === 'ENABLED' ? '启用' : '停用' }}</span>
         </template>
         <template slot="version" slot-scope="text">
           <span :class="text ? 'dp-ok' : 'dp-muted'">{{ text ? '已生成' : '未生成' }}</span>
@@ -60,6 +60,7 @@
     </a-card>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="createVisible"
       title="新建数据集"
       :confirm-loading="creating"
@@ -88,6 +89,7 @@
     </a-modal>
 
     <a-drawer
+      wrap-class-name="dp-ui"
       :visible="detailVisible"
       :width="920"
       title="数据集详情"
@@ -100,7 +102,7 @@
             <div class="dp-detail-meta">
               <span class="dp-mono">{{ detail.datasetCode }}</span>
               <a-tag color="blue">{{ typeName(detail.dataType) }}</a-tag>
-              <a-badge :status="detail.status === 'ENABLED' ? 'success' : 'default'" :text="detail.status === 'ENABLED' ? '启用' : '停用'" />
+              <span class="dp-status" :class="detail.status === 'ENABLED' ? 'is-success' : 'is-neutral'">{{ detail.status === 'ENABLED' ? '启用' : '停用' }}</span>
             </div>
           </div>
           <div class="dp-detail-stats">
@@ -108,7 +110,7 @@
           </div>
         </div>
 
-        <a-tabs default-active-key="versions">
+        <a-tabs v-model="activeTab">
           <a-tab-pane key="versions" tab="版本">
             <div class="dp-section-head">
               <span>版本列表</span>
@@ -123,7 +125,7 @@
               :pagination="false"
             >
               <template slot="versionStatus" slot-scope="text">
-                <a-tag :color="text === 'FROZEN' ? 'green' : 'default'">{{ text === 'FROZEN' ? '已冻结' : '草稿' }}</a-tag>
+                <span class="dp-status" :class="text === 'FROZEN' ? 'is-success' : 'is-warning'">{{ text === 'FROZEN' ? '已冻结' : '草稿' }}</span>
               </template>
               <template slot="hash" slot-scope="text">
                 <span class="dp-mono dp-muted">{{ shortHash(text) }}</span>
@@ -180,8 +182,37 @@
               size="small"
               @change="onItemTableChange"
             >
+              <template slot="seqNo" slot-scope="text, record, index">
+                <span>{{ text !== null && text !== undefined ? text : (itemPageNum - 1) * itemPageSize + index + 1 }}</span>
+              </template>
               <template slot="content" slot-scope="text, record">
-                <span v-if="record.fileName" class="dp-mono">{{ record.fileName }}</span>
+                <div v-if="record.content" class="dp-sample-cell">
+                  <div class="dp-sample-text" :title="record.content" @click="openSample(record)">{{ record.content }}</div>
+                  <div class="dp-sample-sub">
+                    <a
+                      v-if="record.fileUrl"
+                      :href="record.fileUrl"
+                      target="_blank"
+                      rel="noopener"
+                      class="dp-mono"
+                    >{{ record.fileName || '查看文件' }}</a>
+                    <span v-else-if="record.fileName" class="dp-mono dp-muted">{{ record.fileName }}</span>
+                    <a class="dp-sample-more" @click="openSample(record)">查看全文</a>
+                  </div>
+                </div>
+                <div v-else-if="record.fileUrl" class="dp-sample-cell">
+                  <a
+                    :href="record.fileUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="dp-mono"
+                  >{{ record.fileName || '查看文件' }}</a>
+                  <div class="dp-sample-sub">
+                    <span class="dp-muted">{{ record.mimeType || '文件' }}</span>
+                    <a class="dp-sample-more" @click="openSample(record)">预览</a>
+                  </div>
+                </div>
+                <span v-else-if="record.fileName" class="dp-mono">{{ record.fileName }}</span>
                 <span v-else class="dp-content-cell">{{ text || '-' }}</span>
               </template>
               <template slot="hash" slot-scope="text">
@@ -199,6 +230,7 @@
     </a-drawer>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="textVisible"
       title="批量录入文本样本"
       :confirm-loading="addingText"
@@ -207,6 +239,39 @@
     >
       <p class="dp-muted">每行一条，空行忽略。</p>
       <a-textarea v-model="textContent" :rows="10" placeholder="第一行样本&#10;第二行样本" />
+    </a-modal>
+
+    <a-modal
+      v-model="sampleVisible"
+      wrap-class-name="dp-ui"
+      :title="'样本详情' + (sampleDetail.itemKey ? ' · ' + sampleDetail.itemKey : '')"
+      :footer="null"
+      :width="760"
+    >
+      <div v-if="sampleDetail && (sampleDetail.itemKey || sampleDetail.itemId)" class="dp-sample-detail">
+        <div class="dp-sample-meta">
+          <span class="dp-mono">{{ sampleDetail.itemKey }}</span>
+          <a-tag color="blue">{{ typeName(detail.dataType) }}</a-tag>
+          <span v-if="sampleDetail.fileName" class="dp-mono dp-muted">{{ sampleDetail.fileName }}</span>
+          <span v-if="sampleDetail.fileSize" class="dp-muted">{{ formatSize(sampleDetail.fileSize) }}</span>
+          <span v-if="sampleDetail.width && sampleDetail.height" class="dp-muted">
+            {{ sampleDetail.width }} × {{ sampleDetail.height }}
+          </span>
+        </div>
+        <div v-if="sampleDetail.fileUrl && isImageSample(sampleDetail)" class="dp-sample-media">
+          <img :src="sampleDetail.fileUrl" class="dp-sample-image" :alt="sampleDetail.itemKey || 'sample'" />
+        </div>
+        <div v-else-if="sampleDetail.fileUrl" class="dp-sample-media">
+          <a :href="sampleDetail.fileUrl" target="_blank" rel="noopener">
+            {{ sampleDetail.fileName || sampleDetail.fileUrl }}
+          </a>
+        </div>
+        <pre v-if="sampleDetail.content" class="dp-sample-content">{{ sampleDetail.content }}</pre>
+        <p v-else-if="!sampleDetail.fileUrl" class="dp-muted">暂无内容</p>
+        <div v-if="sampleDetail.fileUrl" class="dp-sample-actions">
+          <a :href="sampleDetail.fileUrl" target="_blank" rel="noopener">在新窗口打开原始文件</a>
+        </div>
+      </div>
     </a-modal>
   </div>
 </template>
@@ -247,6 +312,7 @@ export default {
       form: { datasetCode: '', datasetName: '', dataType: 'IMAGE', bizType: '', description: '' },
       detailVisible: false,
       detail: {},
+      activeTab: 'versions',
       versions: [],
       versionsLoading: false,
       versionColumns: [
@@ -265,7 +331,7 @@ export default {
       itemsLoading: false,
       uploading: false,
       itemColumns: [
-        { title: '序号', dataIndex: 'itemNo', width: 70 },
+        { title: '序号', dataIndex: 'itemNo', width: 70, scopedSlots: { customRender: 'seqNo' } },
         { title: '样本键', dataIndex: 'itemKey', width: 160 },
         { title: '内容/文件', dataIndex: 'content', scopedSlots: { customRender: 'content' } },
         { title: 'Hash', dataIndex: 'contentHash', width: 140, scopedSlots: { customRender: 'hash' } },
@@ -273,7 +339,9 @@ export default {
       ],
       textVisible: false,
       textContent: '',
-      addingText: false
+      addingText: false,
+      sampleVisible: false,
+      sampleDetail: {}
     }
   },
   computed: {
@@ -359,6 +427,7 @@ export default {
     openDetail(record) {
       this.detail = record
       this.detailVisible = true
+      this.activeTab = 'versions'
       this.selectedVersion = null
       this.versions = []
       this.items = []
@@ -367,6 +436,7 @@ export default {
     },
     closeDetail() {
       this.detailVisible = false
+      this.activeTab = 'versions'
       this.selectedVersion = null
     },
     loadVersions() {
@@ -397,6 +467,7 @@ export default {
     },
     viewVersion(version) {
       this.selectedVersion = version
+      this.activeTab = 'items'
       this.itemPageNum = 1
       this.loadItems()
     },
@@ -475,6 +546,22 @@ export default {
         this.$message.success('样本已删除')
         this.loadItems()
       })
+    },
+    openSample(record) {
+      this.sampleDetail = record || {}
+      this.sampleVisible = true
+    },
+    isImageSample(record) {
+      if (!record || !record.fileUrl) return false
+      const mime = String(record.mimeType || '').toLowerCase()
+      return mime.indexOf('image/') === 0 || (this.detail && this.detail.dataType === 'IMAGE')
+    },
+    formatSize(size) {
+      const value = Number(size || 0)
+      if (!value) return '-'
+      if (value >= 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB'
+      if (value >= 1024) return (value / 1024).toFixed(1) + ' KB'
+      return value + ' B'
     },
     typeName(code) {
       const hit = DATA_TYPES.find(t => t.code === code)
@@ -595,5 +682,88 @@ export default {
 .dp-link {
   margin-left: 8px;
   font-weight: 400;
+}
+.dp-sample-cell {
+  min-width: 0;
+  line-height: 1.6;
+}
+.dp-sample-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #33424f;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: normal;
+  word-break: break-word;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.dp-sample-text:hover {
+  color: #0b6b5d;
+}
+.dp-sample-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #7b8794;
+}
+.dp-sample-more {
+  font-size: 12px;
+  color: #0b6b5d;
+  cursor: pointer;
+}
+.dp-sample-more:hover {
+  color: #075247;
+  text-decoration: underline;
+}
+.dp-sample-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dp-sample-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.dp-sample-media {
+  padding: 10px;
+  text-align: center;
+  background: #f7fafb;
+  border: 1px solid #e1e9ec;
+  border-radius: 12px;
+}
+.dp-sample-image {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 0 auto;
+  border-radius: 8px;
+}
+.dp-sample-content {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 460px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #1f2d3a;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.8;
+  background: #f7fafb;
+  border: 1px solid #e1e9ec;
+  border-radius: 12px;
+}
+.dp-sample-actions {
+  font-size: 12px;
+  text-align: right;
 }
 </style>

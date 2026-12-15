@@ -13,7 +13,8 @@ export const menuGroups = [
     items: [
       { path: 'my-tasks', title: '我的任务', icon: 'profile', component: 'MyTasksView', subtitle: '待领取、待标注、驳回与已提交' },
       { path: 'workbench', title: '标注工作台', icon: 'edit', component: 'WorkbenchView', subtitle: '按题型渲染标注器、草稿、提交与规范' },
-      { path: 'wallet', title: '我的积分', icon: 'wallet', component: 'WalletView', subtitle: '积分余额、流水与结算记录' }
+      { path: 'wallet', title: '我的积分', icon: 'wallet', component: 'WalletView', subtitle: '积分余额、流水与结算记录' },
+      { path: 'guide', title: '使用手册', icon: 'read', component: 'GuideView', subtitle: '平台使用手册、角色指引与常用 SOP 流程' }
     ]
   },
   {
@@ -46,7 +47,7 @@ export const menuGroups = [
     icon: 'control',
     platform: 'admin',
     items: [
-      { path: 'dashboard', title: '运营看板', icon: 'dashboard', component: 'PlaceholderView', subtitle: '任务、样本、质检、成本与消费方指标' },
+      { path: 'dashboard', title: '运营看板', icon: 'dashboard', component: 'DashboardView', subtitle: '任务、样本、质检、成本与消费方指标' },
       { path: 'feedback', title: '反馈中心', icon: 'message', component: 'FeedbackView', subtitle: 'badcase 自动回流、聚类、转补标/转评测' },
       { path: 'lineage', title: '数据血缘', icon: 'apartment', component: 'LineageView', subtitle: 'item → release → eval → model 追溯' }
     ]

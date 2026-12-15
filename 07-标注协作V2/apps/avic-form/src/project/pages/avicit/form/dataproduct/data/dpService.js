@@ -7,6 +7,9 @@ export default {
   config() {
     return get('/config')
   },
+  dashboardOverview(params) {
+    return get('/dashboard/overview', params)
+  },
 
   datasetPage(params) {
     return get('/datasets', params)
@@ -115,6 +118,9 @@ export default {
   taskPage(params) {
     return get('/tasks', params)
   },
+  taskTypeSummary(params) {
+    return get('/tasks/type-summary', params)
+  },
   taskDetail(id) {
     return get(`/tasks/${id}`)
   },
@@ -134,8 +140,14 @@ export default {
   poolWorkItems(params) {
     return get('/work-items/pool', params)
   },
+  poolWorkItemsSummary(params) {
+    return get('/work-items/pool/summary', params)
+  },
   myWorkItems(params) {
     return get('/work-items/mine', params)
+  },
+  myWorkItemsSummary(params) {
+    return get('/work-items/mine/summary', params)
   },
   claimWorkItem(id) {
     return post(`/work-items/${id}/claim`)
@@ -155,6 +167,9 @@ export default {
 
   qcPending(params) {
     return get('/qc/pending', params)
+  },
+  qcPendingSummary(params) {
+    return get('/qc/pending/summary', params)
   },
   qcReview(id, data) {
     return post(`/qc/work-items/${id}/review`, data)

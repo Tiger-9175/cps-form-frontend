@@ -11,6 +11,32 @@
     </div>
 
     <a-card :bordered="false" class="dp-card">
+      <div class="dp-type-bar">
+        <button
+          type="button"
+          class="dp-type-tab"
+          :class="{ active: !taskTypeFilter }"
+          @click="selectType(undefined)"
+        >
+          <a-icon type="appstore" />
+          <span>全部题型</span>
+          <span class="dp-type-count">{{ totalTypeCount }}</span>
+        </button>
+        <button
+          v-for="t in typeSummaries"
+          :key="t.taskType"
+          type="button"
+          class="dp-type-tab"
+          :class="{ active: taskTypeFilter === t.taskType }"
+          @click="selectType(t.taskType)"
+        >
+          <a-icon :type="metaOf(t.taskType).icon" :style="{ color: metaOf(t.taskType).color }" />
+          <span>{{ metaOf(t.taskType).name }}</span>
+          <span class="dp-type-count">{{ t.cnt }}</span>
+        </button>
+        <span v-if="!typeSummaries.length && !loading" class="dp-type-empty">暂无待处理工作项</span>
+      </div>
+
       <div class="dp-filters">
         <a-select v-model="taskId" placeholder="按任务筛选" allow-clear show-search style="width: 260px" @change="reload">
           <a-select-option v-for="task in tasks" :key="task.id" :value="task.id">
@@ -18,6 +44,10 @@
           </a-select-option>
         </a-select>
         <a-button type="primary" @click="reload">查询</a-button>
+        <span v-if="taskTypeFilter" class="dp-type-selected">
+          当前分类：{{ metaOf(taskTypeFilter).name }}
+          <a @click="selectType(undefined)">查看全部</a>
+        </span>
       </div>
 
       <a-table
@@ -33,14 +63,22 @@
           <div>{{ record.taskName }}</div>
           <div class="dp-mono dp-muted">{{ record.taskCode }}</div>
         </template>
+        <template slot="taskType" slot-scope="text">
+          <span
+            class="dp-type-pill"
+            :style="{ color: metaOf(text).color, background: metaOf(text).bg }"
+          >
+            <a-icon :type="metaOf(text).icon" /> {{ metaOf(text).name }}
+          </span>
+        </template>
         <template slot="sample" slot-scope="text, record">
           <span v-if="record.fileName" class="dp-mono">{{ record.fileName }}</span>
           <span v-else class="dp-content-cell">{{ record.content || '-' }}</span>
         </template>
         <template slot="status" slot-scope="text">
-          <a-tag :color="text === 'QC_PASSED' ? 'green' : 'orange'">
+          <span class="dp-status" :class="text === 'QC_PASSED' ? 'is-success' : 'is-warning'">
             {{ text === 'QC_PASSED' ? '待验收' : '待质检' }}
-          </a-tag>
+          </span>
         </template>
         <template slot="actions" slot-scope="text, record">
           <a v-if="record.status === 'SUBMITTED'" @click="openReview(record)">质检</a>
@@ -54,6 +92,7 @@
     </a-card>
 
     <a-modal
+      wrap-class-name="dp-ui"
       v-model="reviewVisible"
       title="工作项质检"
       :confirm-loading="reviewing"
@@ -89,7 +128,7 @@
       </a-form>
     </a-modal>
 
-    <a-modal v-model="arbVisible" title="双检仲裁" :footer="null" width="820px">
+    <a-modal v-model="arbVisible" title="双检仲裁" wrap-class-name="dp-ui" :footer="null" width="820px">
       <p class="dp-hint">对照同一样本各槽提交，采纳其一后其余槽自动驳回。</p>
       <a-table
         :columns="arbColumns"
@@ -114,6 +153,7 @@
 
 <script>
 import dpService from '../data/dpService'
+import { taskTypeMeta } from '../utils/dpTaskTypes'
 
 export default {
   name: 'DpQcView',
@@ -121,6 +161,8 @@ export default {
     return {
       tasks: [],
       taskId: undefined,
+      taskTypeFilter: undefined,
+      typeSummaries: [],
       rows: [],
       total: 0,
       pageNum: 1,
@@ -128,6 +170,7 @@ export default {
       loading: false,
       columns: [
         { title: '任务', scopedSlots: { customRender: 'task' }, width: 200 },
+        { title: '题型', dataIndex: 'taskType', width: 120, scopedSlots: { customRender: 'taskType' } },
         { title: '序号', dataIndex: 'itemNo', width: 70 },
         { title: '槽位', dataIndex: 'annotatorSlot', width: 70 },
         { title: '样本', scopedSlots: { customRender: 'sample' } },
@@ -162,6 +205,9 @@ export default {
         showSizeChanger: true,
         showTotal: total => `共 ${total} 条待处理`
       }
+    },
+    totalTypeCount() {
+      return this.typeSummaries.reduce((sum, item) => sum + Number(item.cnt || 0), 0)
     }
   },
   mounted() {
@@ -171,8 +217,14 @@ export default {
   methods: {
     load() {
       this.loading = true
+      this.loadTypeSummary()
       dpService
-        .qcPending({ taskId: this.taskId || undefined, pageNum: this.pageNum, pageSize: this.pageSize })
+        .qcPending({
+          taskId: this.taskId || undefined,
+          taskType: this.taskTypeFilter || undefined,
+          pageNum: this.pageNum,
+          pageSize: this.pageSize
+        })
         .then(res => {
           const data = res.data || {}
           this.rows = data.items || []
@@ -181,6 +233,24 @@ export default {
         .finally(() => {
           this.loading = false
         })
+    },
+    loadTypeSummary() {
+      dpService
+        .qcPendingSummary({ taskId: this.taskId || undefined })
+        .then(res => {
+          this.typeSummaries = res.data || []
+        })
+        .catch(() => {
+          this.typeSummaries = []
+        })
+    },
+    selectType(type) {
+      this.taskTypeFilter = type || undefined
+      this.pageNum = 1
+      this.load()
+    },
+    metaOf(code) {
+      return taskTypeMeta(code)
     },
     reload() {
       this.pageNum = 1

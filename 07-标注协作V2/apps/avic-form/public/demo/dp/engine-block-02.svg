@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <pattern id="grid2" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d5dde4" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cbd4dc"/>
+      <stop offset="0.55" stop-color="#aab6c1"/>
+      <stop offset="1" stop-color="#8795a2"/>
+    </linearGradient>
+    <linearGradient id="stain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a3520" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#7a5626" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#3d2c1a" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="stain2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b4124" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#3a2b1c" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="#e9eef2"/>
+  <rect width="1200" height="800" fill="url(#grid2)" opacity="0.7"/>
+  <text x="36" y="52" font-family="Microsoft YaHei, sans-serif" font-size="24" fill="#45525d">EF-01 发动机缸体 · 侧面外观质检影像</text>
+  <text x="36" y="82" font-family="Microsoft YaHei, sans-serif" font-size="16" fill="#7a8792">工位：机加一线 / 缸体侧面 · 检查项：裂纹、油污</text>
+
+  <!-- 缸体侧面主体 -->
+  <rect x="130" y="210" width="940" height="400" rx="20" fill="url(#side)" stroke="#6b7884" stroke-width="4"/>
+  <!-- 散热筋 -->
+  <g stroke="#909da9" stroke-width="6" opacity="0.85">
+    <line x1="200" y1="250" x2="200" y2="570"/>
+    <line x1="680" y1="250" x2="680" y2="570"/>
+    <line x1="760" y1="250" x2="760" y2="570"/>
+    <line x1="840" y1="250" x2="840" y2="570"/>
+    <line x1="920" y1="250" x2="920" y2="570"/>
+    <line x1="1000" y1="250" x2="1000" y2="570"/>
+  </g>
+  <!-- 加强筋横线 -->
+  <path d="M180 300 H1010 M180 520 H1010" stroke="#7d8a96" stroke-width="4" fill="none"/>
+  <!-- 安装孔 -->
+  <g fill="#2e363d">
+    <circle cx="220" cy="262" r="11"/>
+    <circle cx="980" cy="262" r="11"/>
+    <circle cx="220" cy="558" r="11"/>
+    <circle cx="980" cy="558" r="11"/>
+  </g>
+
+  <!-- 缺陷1：裂纹（归一化框 x 0.23, y 0.32, w 0.31, h 0.16） -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M286 272 L332 328 L302 352 L372 388 L352 330 L430 356 L468 320 L530 344 L576 286 L608 312 L638 300"
+          stroke="#1f262c" stroke-width="6"/>
+    <path d="M372 388 L400 362 M468 320 L500 358 M576 286 L552 260"
+          stroke="#1f262c" stroke-width="4"/>
+    <path d="M286 272 L332 328 L302 352 L372 388 L352 330 L430 356 L468 320 L530 344 L576 286"
+          stroke="#e8eef2" stroke-width="1.6" opacity="0.75"/>
+  </g>
+
+  <!-- 缺陷2：油污（归一化框 x 0.62, y 0.48, w 0.15, h 0.22） -->
+  <g>
+    <ellipse cx="808" cy="470" rx="66" ry="82" fill="url(#stain)"/>
+    <ellipse cx="782" cy="438" rx="34" ry="40" fill="url(#stain2)"/>
+    <ellipse cx="836" cy="510" rx="28" ry="26" fill="#2f2418" opacity="0.55"/>
+    <path d="M792 548 q10 26 -4 42" stroke="#4a3520" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M826 556 q6 18 -2 30" stroke="#4a3520" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.6"/>
+  </g>
+
+  <text x="900" y="710" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#5c6873" text-anchor="middle">EF-01 · ENGINE BLOCK SIDE</text>
+</svg>
