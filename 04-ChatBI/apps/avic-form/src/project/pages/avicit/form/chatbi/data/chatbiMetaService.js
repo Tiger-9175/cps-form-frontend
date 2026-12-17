@@ -1,5 +1,5 @@
 /** 语义资产接口：指标字典 / 预设问法 */
-import { get, post, del } from '../utils/request'
+import { get, post, del, TIMEOUT } from '../utils/request'
 
 export async function fetchMetrics() {
   const res = await get('/chatbi-metric/list')
@@ -62,6 +62,11 @@ export async function saveMetric(metric) {
   return res.data || {}
 }
 
+export async function fetchPendingMetricVersions() {
+  const res = await get('/chatbi-metric/pending')
+  return res.data || []
+}
+
 export async function fetchMetricVersions(metricName) {
   const res = await get('/chatbi-metric/versions', { metricName })
   return res.data || []
@@ -91,9 +96,9 @@ export async function previewFields(endpoint) {
   return res.data || { fields: [], sampleRows: [] }
 }
 
-/** SQL 模板试运行（只取前 20 行） */
+/** SQL 模板试运行（只取前 20 行）；大表聚合较慢，客户端超时需大于后端 60s 试运行上限 */
 export async function previewSql(sql, datasource) {
-  const res = await post('/chatbi-metric/sql/preview', { sql, datasource })
+  const res = await post('/chatbi-metric/sql/preview', { sql, datasource }, { timeout: TIMEOUT.HEAVY + 15000 })
   return res.data || { columns: [], rows: [], rowCount: 0, elapsedMs: 0 }
 }
 

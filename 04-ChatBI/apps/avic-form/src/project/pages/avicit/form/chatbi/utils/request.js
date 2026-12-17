@@ -42,6 +42,7 @@ service.interceptors.response.use(
   response => {
     const res = response.data
     if (res && (res.success === false || res.success === 0)) {
+      res.__notified = true
       message.error(res.message || '请求失败')
       return Promise.reject(res)
     }
@@ -60,6 +61,7 @@ service.interceptors.response.use(
     } else {
       msg = (data && data.message) || error.message || '网络错误'
     }
+    error.__notified = true
     message.error(msg)
     return Promise.reject(error)
   }

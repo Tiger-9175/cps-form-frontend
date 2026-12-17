@@ -169,8 +169,18 @@
                   :loading="uploading"
                   @click="chooseFiles"
                 >上传文件</a-button>
-                <input ref="fileInput" type="file" multiple style="display: none" @change="onFiles" />
+                <input
+                  ref="fileInput"
+                  type="file"
+                  multiple
+                  :accept="uploadAccept"
+                  style="display: none"
+                  @change="onFiles"
+                />
               </span>
+            </div>
+            <div class="dp-upload-tip">
+              <a-icon type="info-circle" /> {{ uploadHint }}
             </div>
 
             <a-table
@@ -362,6 +372,23 @@ export default {
         showSizeChanger: true,
         showTotal: total => `共 ${total} 条样本`
       }
+    },
+    uploadAccept() {
+      const type = this.detail && this.detail.dataType
+      if (type === 'IMAGE') return '.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.svg,image/*'
+      if (type === 'AUDIO') return '.mp3,.wav,.m4a,.ogg,audio/*'
+      if (type === 'VIDEO') return '.mp4,.webm,.mov,video/*'
+      if (type === 'DOC') return '.pdf,.xls,.xlsx,.doc,.docx,.txt,.md,.csv,application/pdf'
+      return ''
+    },
+    uploadHint() {
+      const type = this.detail && this.detail.dataType
+      if (type === 'IMAGE') return '图片数据集支持上传 JPG/JPEG/PNG/WEBP/BMP/TIF/TIFF/SVG 格式文件，可批量选择。'
+      if (type === 'AUDIO') return '音频数据集支持上传 MP3/WAV/M4A/OGG 格式文件，可批量选择。'
+      if (type === 'VIDEO') return '视频数据集支持上传 MP4/WEBM/MOV 格式文件，可批量选择。'
+      if (type === 'DOC') return '文档数据集支持上传 PDF/XLS/XLSX/DOC/DOCX/TXT/MD/CSV 格式文件，可批量选择。'
+      if (type === 'TEXT') return '文本数据集请点击「批量文本」逐行录入，每行一条文本样本（不支持直接上传文件）。'
+      return ''
     }
   },
   mounted() {
@@ -765,5 +792,22 @@ export default {
 .dp-sample-actions {
   font-size: 12px;
   text-align: right;
+}
+.dp-upload-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: -4px 0 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f4faf8;
+  border: 1px solid #dfeeea;
+  color: #45605b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.dp-upload-tip .anticon {
+  margin-top: 2px;
+  color: #0b6b5d;
 }
 </style>

@@ -10,6 +10,26 @@
       <a-button type="primary" icon="plus" @click="openCreate">新建指标</a-button>
     </div>
 
+    <a-alert v-if="pendingVersions.length" type="warning" show-icon class="pending-alert">
+      <template slot="message">
+        有 {{ pendingVersions.length }} 条指标草稿待审批，审批通过后才会进入指标字典并参与问数
+      </template>
+      <template slot="description">
+        <div v-for="v in pendingVersions" :key="v.id" class="pending-row">
+          <span class="pending-name">
+            <b>{{ v.metricName }}</b>
+            <span v-if="v.metricCode" class="code-tag">{{ v.metricCode }}</span>
+          </span>
+          <span class="pending-meta">{{ v.applicantName || '—' }} · {{ fmtTime(v.applyTime) }} · v{{ v.versionNo }}</span>
+          <span class="pending-actions">
+            <a class="op-link" @click="approveVersion(v)">通过</a>
+            <a-divider type="vertical" />
+            <a class="op-link danger" @click="rejectVersion(v)">驳回</a>
+          </span>
+        </div>
+      </template>
+    </a-alert>
+
     <a-table
       :columns="columns"
       :data-source="metrics"
@@ -107,7 +127,7 @@
                 placeholder="SELECT DEPT_NAME AS 单位名称 FROM LCQD.XXX WHERE ENABLED = 1；支持 :month/:startDate/:endDate"
               />
               <div class="sql-hint">
-                仅允许单条 SELECT/WITH；只读数据源；最大 500 行 / 10 秒；不允许注释和写操作。
+                仅允许单条 SELECT/WITH；只读数据源；最多 500 行；试运行最长 60 秒（问数执行 10 秒）；不允许注释和写操作。
               </div>
               <div class="sql-preview-bar">
                 <a-button
@@ -289,6 +309,7 @@ import {
   previewSql,
   testMetric as testMetricApi,
   fetchMetricVersions,
+  fetchPendingMetricVersions,
   approveMetricVersion,
   rejectMetricVersion,
   rollbackMetricVersion
@@ -304,6 +325,7 @@ export default {
       loading: false,
       saving: false,
       metrics: [],
+      pendingVersions: [],
       testingName: '',
       versionsVisible: false,
       versions: [],
@@ -362,14 +384,24 @@ export default {
         changeSummary: ''
       }
     },
+    notifyError(prefix, e) {
+      if (e && e.__notified) return
+      const msg = (e && e.message) || '未知错误'
+      this.$message.error(prefix + msg)
+    },
     async load() {
       this.loading = true
       try {
         this.metrics = await fetchMetrics()
       } catch (e) {
-        this.$message.error('指标加载失败: ' + e.message)
+        this.notifyError('指标加载失败: ', e)
       } finally {
         this.loading = false
+      }
+      try {
+        this.pendingVersions = await fetchPendingMetricVersions()
+      } catch (e) {
+        this.pendingVersions = []
       }
     },
     openSemantic(record) {
@@ -388,7 +420,7 @@ export default {
         const cols = r.columns || []
         this.$message.success(`接口正常：${r.latencyMs}ms，${cols.length} 列 / ${r.rowCount} 行`)
       } catch (e) {
-        this.$message.error('接口异常: ' + e.message)
+        this.notifyError('接口异常: ', e)
       } finally {
         this.testingName = ''
       }
@@ -428,7 +460,7 @@ export default {
         this.sqlPreviewVisible = true
         this.$message.success(`试运行成功：${rows.length} 行，${r.elapsedMs}ms`)
       } catch (e) {
-        this.$message.error('试运行失败: ' + e.message)
+        this.notifyError('试运行失败: ', e)
       } finally {
         this.sqlPreviewing = false
       }
@@ -480,7 +512,7 @@ export default {
         this.previewHeader = (r.fields || []).join(' | ')
         this.sampleLines = (r.sampleRows || []).map(row => (row || []).join(' | '))
       } catch (e) {
-        this.$message.error('字段预览失败: ' + e.message)
+        this.notifyError('字段预览失败: ', e)
       } finally {
         this.previewing = false
       }
@@ -532,7 +564,7 @@ export default {
         this.load()
         this.openVersions(version)
       } catch (e) {
-        this.$message.error('提交失败: ' + e.message)
+        this.notifyError('提交失败: ', e)
       } finally {
         this.saving = false
       }
@@ -548,7 +580,7 @@ export default {
       try {
         this.versions = await fetchMetricVersions(this.versionMetricName)
       } catch (e) {
-        this.$message.error('版本加载失败: ' + e.message)
+        this.notifyError('版本加载失败: ', e)
       } finally {
         this.versionsLoading = false
       }
@@ -579,7 +611,7 @@ export default {
             await this.loadVersions()
             this.load()
           } catch (e) {
-            this.$message.error('审批失败: ' + e.message)
+            this.notifyError('审批失败: ', e)
           }
         }
       })
@@ -595,8 +627,9 @@ export default {
             await rejectMetricVersion(v.id, '审批驳回')
             this.$message.success('已驳回')
             await this.loadVersions()
+            this.load()
           } catch (e) {
-            this.$message.error('驳回失败: ' + e.message)
+            this.notifyError('驳回失败: ', e)
           }
         }
       })
@@ -612,7 +645,7 @@ export default {
             await this.loadVersions()
             this.load()
           } catch (e) {
-            this.$message.error('回滚失败: ' + e.message)
+            this.notifyError('回滚失败: ', e)
           }
         }
       })
@@ -629,7 +662,7 @@ export default {
             this.$message.success('已删除')
             this.load()
           } catch (e) {
-            this.$message.error('删除失败: ' + e.message)
+            this.notifyError('删除失败: ', e)
           }
         }
       })
@@ -639,6 +672,32 @@ export default {
 </script>
 
 <style scoped>
+.pending-alert {
+  margin-bottom: 12px;
+}
+
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 12.5px;
+}
+
+.pending-name {
+  min-width: 180px;
+}
+
+.pending-meta {
+  flex: 1;
+  color: #8b8fa3;
+  font-size: 12px;
+}
+
+.pending-actions {
+  white-space: nowrap;
+}
+
 .version-head {
   display: flex;
   flex-direction: column;
