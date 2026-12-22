@@ -1,5 +1,5 @@
 <!--
-  智能体中心平台入口壳（门户直连组件 COMPONENT=project/pages/avicit/form/agentMarket/index/AgentMarketIndex）
+  智能体中心平台入口壳（门户直连组件 COMPONENT=project/pages/agentCenter/index/AgentMarketIndex）
   功能：作为智能体市场子项目的总入口，通过 currentPlatform 统一管理
         管理端（我的智能体）/ 业务端（智能体市场）两个子页面。
   形态对齐成果共享 ResultIndex.vue / 数据治理 DbMonitorIndex.vue：

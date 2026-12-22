@@ -54,7 +54,7 @@
         :row-key="r => r.id"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 1650 }"
+        :scroll="{ x: 1560 }"
         size="middle"
         @change="onTableChange"
       >
@@ -132,6 +132,7 @@
           >
             <a-radio-button value="EXTERNAL_BROWSER">系统浏览器打开</a-radio-button>
             <a-radio-button value="NEW_TAB">当前浏览器新页签</a-radio-button>
+            <a-radio-button value="PORTAL_TAB">门户页卡</a-radio-button>
             <a-radio-button value="EMBED_CHAT">平台内对话</a-radio-button>
             <a-radio-button
               value="MARKET_TOOL"
@@ -147,6 +148,9 @@
             <template v-else-if="form.accessMode === 'NEW_TAB'">
               点击使用时在当前浏览器打开新页签。
             </template>
+            <template v-else-if="form.accessMode === 'PORTAL_TAB'">
+              点击使用时在门户顶部页签栏中以页卡方式打开（与「智能体市场」页面一致），需要填写智能体访问地址。
+            </template>
             <template v-else-if="form.accessMode === 'MARKET_TOOL'">
               发布后通过 CPS 启动。可直达应用，也可使用已登记的 CPS 免密客户端。
             </template>
@@ -159,7 +163,7 @@
         <template v-if="form.accessMode !== 'EMBED_CHAT'">
           <a-form-item
             label="智能体访问地址"
-            :required="form.accessMode === 'MARKET_TOOL'"
+            :required="form.accessMode === 'MARKET_TOOL' || form.accessMode === 'PORTAL_TAB'"
             :validate-status="errors.agentUrl ? 'error' : ''"
             :help="errors.agentUrl"
           >
@@ -167,6 +171,7 @@
             <div class="form-tip">
               <a v-if="form.agentUrl" @click="previewUrl">在新窗口预览</a>
               <span v-else-if="form.accessMode === 'MARKET_TOOL'">填写应用入口，免密不可用时可通过此地址登录。</span>
+              <span v-else-if="form.accessMode === 'PORTAL_TAB'">填写可在门户页卡 iframe 内打开的 http(s) 地址。</span>
               <span v-else>可留空；填写后能预览该地址是否可访问</span>
             </div>
           </a-form-item>
@@ -351,7 +356,7 @@ export default {
       editingTagId: null,
       editingTagName: '',
       columns: [
-        { title: '智能体', key: 'agent', scopedSlots: { customRender: 'agent' }, width: 180, fixed: 'left' },
+        { title: '智能体', key: 'agent', scopedSlots: { customRender: 'agent' }, width: 180 },
         { title: '分类', dataIndex: 'category', key: 'category', width: 110, ellipsis: true },
         { title: '描述', dataIndex: 'description', key: 'description', width: 200, ellipsis: true },
         { title: '访问地址', key: 'agentUrl', scopedSlots: { customRender: 'agentUrl' }, width: 210 },
@@ -362,7 +367,7 @@ export default {
         { title: '使用次数', dataIndex: 'useCount', key: 'useCount', width: 90 },
         { title: '收藏数', dataIndex: 'favoriteCount', key: 'favoriteCount', width: 80 },
         { title: '更新时间', key: 'updateTime', scopedSlots: { customRender: 'updateTime' }, width: 150 },
-        { title: '操作', key: 'action', scopedSlots: { customRender: 'action' }, width: 170, fixed: 'right' }
+        { title: '操作', key: 'action', scopedSlots: { customRender: 'action' }, width: 170 }
       ],
       // 新建 / 编辑表单
       formVisible: false,
@@ -700,6 +705,9 @@ export default {
       }
       const marketTool = this.form.accessMode === 'MARKET_TOOL'
       if (marketTool && !this.marketSettingsReady) return
+      if (this.form.accessMode === 'PORTAL_TAB' && !url) {
+        e.agentUrl = '请输入智能体访问地址'
+      }
       const marketClientId = this.form.marketLoginMode === 'oidc' ? (this.form.marketClientId || '').trim() : ''
       if (marketTool && !url) {
         e.agentUrl = '请输入应用访问地址'
@@ -839,6 +847,10 @@ export default {
 .agent-cell {
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+.agent-cell > div:last-child {
+  min-width: 0;
 }
 .agent-avatar {
   width: 36px;
@@ -857,10 +869,26 @@ export default {
 .agent-name {
   font-weight: 600;
   color: #16324f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .agent-code {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
   font-size: 12px;
   color: #8c8c8c;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.agent-code .listing-type {
+  flex-shrink: 0;
+}
+.agent-code > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .action-cell a {
   margin-right: 8px;

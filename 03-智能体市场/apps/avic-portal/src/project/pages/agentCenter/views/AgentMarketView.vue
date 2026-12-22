@@ -40,7 +40,7 @@
             :key="agent.id"
             :agent="agent"
             :avatar="avatarGradient(agent.agentName)"
-            :mode-label="agent.__supermarket ? smModeText(agent) : (isExternalAgent(agent) ? '外部打开' : '平台内对话')"
+            :mode-label="cardModeLabel(agent)"
             :capacity="capacityOf(agent)"
             :favorite="isFavorited(agent.id)"
             :external="isExternalAgent(agent)"
@@ -105,7 +105,9 @@
             <span slot="description">
               {{ accessMode === 'EXTERNAL_BROWSER'
                 ? '该智能体需在系统浏览器（IE / Chrome 等）中打开使用。'
-                : '该智能体将在当前浏览器的新页签中打开。' }}<br />
+                : accessMode === 'PORTAL_TAB'
+                  ? '该智能体将在门户顶部页签栏中以页卡方式打开。'
+                  : '该智能体将在当前浏览器的新页签中打开。' }}<br />
               <span v-if="!currentAgent || !currentAgent.agentUrl" class="ud-hint">（管理员尚未配置访问地址）</span>
             </span>
           </a-empty>
@@ -334,6 +336,7 @@ import '../styles/hci-buttons.css'
 import { currentUserId, currentUserName, syncCurrentUserFromServer } from '../utils/userContext'
 import { listSupermarket, listCapacity } from '../data/supermarketService'
 import { openSupermarket, isSupermarket, modeText } from '../utils/agentSso'
+import { openAgentPortalTab } from '../utils/agentPortalTab'
 import { toCapacityMap } from '../utils/capacity'
 import { markCapacityUnknown } from '../../agentMarket/capacity'
 import MarketAgentCard from '../components/MarketAgentCard.vue'
@@ -451,14 +454,15 @@ export default {
       if (a.chatEnabled !== false) return 'EMBED_CHAT'
       return a.agentUrl ? 'NEW_TAB' : ''
     },
-    /** 外部打开模式（系统浏览器 / 新页签） */
+    /** 外部打开模式（系统浏览器 / 新页签 / 门户页卡） */
     isExternalMode() {
-      return this.accessMode === 'EXTERNAL_BROWSER' || this.accessMode === 'NEW_TAB'
+      return this.accessMode === 'EXTERNAL_BROWSER' || this.accessMode === 'NEW_TAB' || this.accessMode === 'PORTAL_TAB'
     },
     /** 打开按钮文案随模式变化 */
     openButtonText() {
       if (this.accessMode === 'EXTERNAL_BROWSER') return '用系统浏览器打开'
       if (this.accessMode === 'NEW_TAB') return '新页签打开'
+      if (this.accessMode === 'PORTAL_TAB') return '在门户页卡打开'
       return '打开智能体地址'
     },
     /** 当前智能体是否支持平台内对话（模式为 EMBED_CHAT 且已绑定密钥） */
@@ -624,14 +628,22 @@ export default {
       if (agent.chatEnabled !== false) return 'EMBED_CHAT'
       return agent.agentUrl ? 'NEW_TAB' : ''
     },
-    /** 是否为「外部打开」模式（系统浏览器 / 新页签） */
+    /** 是否为「外部打开」模式（系统浏览器 / 新页签 / 门户页卡） */
     isExternalAgent(agent) {
       const mode = this.modeOf(agent)
-      return mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB'
+      return mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB' || mode === 'PORTAL_TAB'
+    },
+    /** 卡片模式角标：超市优先，其余按访问配置显示 */
+    cardModeLabel(agent) {
+      if (agent && agent.__supermarket) return this.smModeText(agent)
+      const mode = this.modeOf(agent)
+      if (mode === 'PORTAL_TAB') return '门户页卡'
+      if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') return '外部打开'
+      return '平台内对话'
     },
     /**
-     * 卡片点击：外部模式的智能体直接打开浏览器，不再弹平台内对话窗。
-     * <p>平台内对话模式维持原行为（弹窗 + 会话）。</p>
+     * 卡片点击：外部模式的智能体直接打开浏览器/页卡，不再弹平台内对话窗。
+     * <p>门户页卡模式在当前门户页签栏新增页卡；平台内对话模式维持原行为（弹窗 + 会话）。</p>
      */
     onCardClick(agent) {
       if (!agent) return
@@ -642,6 +654,10 @@ export default {
         return
       }
       const mode = this.modeOf(agent)
+      if (mode === 'PORTAL_TAB') {
+        this.openPortalTab(agent)
+        return
+      }
       if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') {
         if (!agent.agentUrl) {
           this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
@@ -651,6 +667,20 @@ export default {
         return
       }
       this.openDetail(agent)
+    },
+    /**
+     * 门户页卡模式：在门户顶部页签栏新增一个页卡承载 iframe，并上报使用次数。
+     */
+    openPortalTab(agent) {
+      if (!agent) return
+      if (!agent.agentUrl) {
+        this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
+        return
+      }
+      const opened = openAgentPortalTab(this.$router, agent, this.$message)
+      if (!opened) return
+      if (this.detailVisible) this.closeDetail()
+      try { agentService.use(agent.id).catch(function () { /* 忽略 */ }) } catch (e) { /* 忽略 */ }
     },
     /**
      * 直接打开外部地址：新窗口（系统浏览器）或新页签。
@@ -720,6 +750,10 @@ export default {
       const url = this.currentAgent && this.currentAgent.agentUrl
       if (!url) {
         this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
+        return
+      }
+      if (this.accessMode === 'PORTAL_TAB') {
+        this.openPortalTab(this.currentAgent)
         return
       }
       if (this.accessMode === 'EXTERNAL_BROWSER') {
