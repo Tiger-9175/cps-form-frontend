@@ -54,7 +54,7 @@
         :row-key="r => r.id"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 1560 }"
+        :scroll="{ x: 1730 }"
         size="middle"
         @change="onTableChange"
       >
@@ -75,7 +75,7 @@
         </template>
         <template slot="agentUrl" slot-scope="text, record">
           <a-tooltip :title="record.agentUrl" v-if="record.agentUrl">
-            <a class="url-cell" @click="openUrl(record.agentUrl)">{{ shortenUrl(record.agentUrl) }}</a>
+            <a class="url-cell" @click="openUrl(record)">{{ shortenUrl(record.agentUrl) }}</a>
           </a-tooltip>
           <span v-else class="muted">-</span>
         </template>
@@ -113,6 +113,11 @@
         <a-form-item label="智能体名称" required :validate-status="errors.agentName ? 'error' : ''" :help="errors.agentName">
           <a-input v-model="form.agentName" placeholder="如：NL2SQL 数据查询助手" />
         </a-form-item>
+        <a-form-item label="排序" :validate-status="errors.sortNo ? 'error' : ''" :help="errors.sortNo">
+          <a-input-number v-model="form.sortNo" :min="0" :max="999999999" :precision="0"
+            placeholder="如 10" style="width: 100%" />
+          <div class="form-tip">首页和智能体市场按数字从小到大展示，留空排在最后。同号按智能体 ID 排序。</div>
+        </a-form-item>
         <a-form-item label="分类">
           <a-select v-model="form.category" placeholder="请选择分类" allow-clear>
             <a-select-option v-for="t in tagList" :key="t.id" :value="t.tagName">{{ t.tagName }}</a-select-option>
@@ -149,7 +154,7 @@
               点击使用时在当前浏览器打开新页签。
             </template>
             <template v-else-if="form.accessMode === 'PORTAL_TAB'">
-              点击使用时在门户顶部页签栏中以页卡方式打开（与「智能体市场」页面一致），需要填写智能体访问地址。
+              使用 CPS 已配置的菜单路径跳转，例如 /caidan。无需填写域名或端口。
             </template>
             <template v-else-if="form.accessMode === 'MARKET_TOOL'">
               发布后通过 CPS 启动。可直达应用，也可使用已登记的 CPS 免密客户端。
@@ -162,16 +167,16 @@
 
         <template v-if="form.accessMode !== 'EMBED_CHAT'">
           <a-form-item
-            label="智能体访问地址"
-            :required="form.accessMode === 'MARKET_TOOL' || form.accessMode === 'PORTAL_TAB'"
+            :label="isPortalTab ? '门户菜单路径' : '智能体访问地址'"
+            :required="form.accessMode === 'MARKET_TOOL' || isPortalTab"
             :validate-status="errors.agentUrl ? 'error' : ''"
             :help="errors.agentUrl"
           >
-            <a-input v-model="form.agentUrl" placeholder="如 http://168.168.2.62/workflow/xxx（可留空，之后补充）" />
+            <a-input v-model="form.agentUrl" :placeholder="isPortalTab ? '如 /caidan' : '如 https://example.com/workflow/xxx'" />
             <div class="form-tip">
-              <a v-if="form.agentUrl" @click="previewUrl">在新窗口预览</a>
+              <a v-if="form.agentUrl" @click="openUrl(form)">{{ isPortalTab ? '在门户内预览' : '在新窗口预览' }}</a>
               <span v-else-if="form.accessMode === 'MARKET_TOOL'">填写应用入口，免密不可用时可通过此地址登录。</span>
-              <span v-else-if="form.accessMode === 'PORTAL_TAB'">填写可在门户页卡 iframe 内打开的 http(s) 地址。</span>
+              <span v-else-if="isPortalTab">填写以 / 开头的菜单路径，可带查询参数。</span>
               <span v-else>可留空；填写后能预览该地址是否可访问</span>
             </div>
           </a-form-item>
@@ -317,6 +322,8 @@
 
 <script>
 import agentService from '../data/agentService'
+import { notifyCatalogChange } from '../utils/agentCards'
+import { isPortalPath, openAgentPortalTab } from '../utils/agentPortalTab'
 import { currentUserId } from '../utils/userContext'
 import UsageDashboard from './UsageDashboard'
 import MarketToolFields from '../components/MarketToolFields.vue'
@@ -328,7 +335,7 @@ export default {
   name: 'MyAgentsView',
   components: { UsageDashboard, MarketToolFields },
   data() {
-    const allColKeys = ['agent', 'category', 'description', 'agentUrl', 'publisherName', 'status', 'rating', 'reviewCount', 'useCount', 'favoriteCount', 'updateTime', 'action']
+    const allColKeys = ['agent', 'sortNo', 'category', 'description', 'agentUrl', 'publisherName', 'status', 'rating', 'reviewCount', 'useCount', 'favoriteCount', 'updateTime', 'action']
     return {
       loading: false,
       submitting: false,
@@ -356,7 +363,8 @@ export default {
       editingTagId: null,
       editingTagName: '',
       columns: [
-        { title: '智能体', key: 'agent', scopedSlots: { customRender: 'agent' }, width: 180 },
+        { title: '智能体', key: 'agent', scopedSlots: { customRender: 'agent' }, width: 180, fixed: 'left' },
+        { title: '排序', dataIndex: 'sortNo', key: 'sortNo', width: 80, customRender: value => value == null ? '—' : value },
         { title: '分类', dataIndex: 'category', key: 'category', width: 110, ellipsis: true },
         { title: '描述', dataIndex: 'description', key: 'description', width: 200, ellipsis: true },
         { title: '访问地址', key: 'agentUrl', scopedSlots: { customRender: 'agentUrl' }, width: 210 },
@@ -367,7 +375,7 @@ export default {
         { title: '使用次数', dataIndex: 'useCount', key: 'useCount', width: 90 },
         { title: '收藏数', dataIndex: 'favoriteCount', key: 'favoriteCount', width: 80 },
         { title: '更新时间', key: 'updateTime', scopedSlots: { customRender: 'updateTime' }, width: 150 },
-        { title: '操作', key: 'action', scopedSlots: { customRender: 'action' }, width: 170 }
+        { title: '操作', key: 'action', scopedSlots: { customRender: 'action' }, width: 170, fixed: 'right' }
       ],
       // 新建 / 编辑表单
       formVisible: false,
@@ -381,6 +389,9 @@ export default {
     }
   },
   computed: {
+    isPortalTab() {
+      return this.form.accessMode === 'PORTAL_TAB'
+    },
     pagination() {
       return {
         current: this.page,
@@ -415,6 +426,7 @@ export default {
       return {
         agentName: '',
         category: '',
+        sortNo: null,
         description: '',
         // 默认平台内对话；可切换为外部浏览器/新页签
         accessMode: 'EMBED_CHAT',
@@ -443,6 +455,7 @@ export default {
           pageNum: this.page,
           pageSize: this.size,
           status: this.statusFilter || undefined,
+          orderBy: 'sortNo',
           scope: 'all'
         }
         const res = await agentService.list(params)
@@ -488,7 +501,12 @@ export default {
       let s = String(url).replace(/^https?:\/\//, '')
       return s.length > 30 ? s.slice(0, 30) + '…' : s
     },
-    openUrl(url) {
+    async openUrl(agent) {
+      if (agent.accessMode === 'PORTAL_TAB') {
+        if (await openAgentPortalTab(this.$router, agent, this.$message)) this.formVisible = false
+        return
+      }
+      const url = (agent.agentUrl || '').trim()
       if (url) window.open(url, '_blank')
     },
     formatDate(t) {
@@ -634,6 +652,7 @@ export default {
       this.form = {
         agentName: agent.agentName || '',
         category: agent.category || '',
+        sortNo: agent.sortNo == null ? null : Number(agent.sortNo),
         description: agent.description || '',
         // 老数据没有 accessMode：有密钥按平台内对话，否则按地址打开
         accessMode: agent.accessMode || (agent.chatEnabled !== false ? 'EMBED_CHAT' : 'NEW_TAB'),
@@ -689,24 +708,22 @@ export default {
         return []
       }
     },
-    previewUrl() {
-      const url = (this.form.agentUrl || '').trim()
-      if (url) window.open(url, '_blank')
-    },
     async handleSubmit() {
       const e = {}
       if (!this.form.agentName || !this.form.agentName.trim()) {
         e.agentName = '请输入智能体名称'
       }
-      // 超市应用必须填写访问地址，其他模式在填写时校验地址格式。
       const url = (this.form.agentUrl || '').trim()
-      if (url && !/^https?:\/\//i.test(url)) {
-        e.agentUrl = '访问地址需以 http:// 或 https:// 开头（可留空）'
+      const sortNo = this.form.sortNo == null || this.form.sortNo === '' ? null : Number(this.form.sortNo)
+      if (sortNo != null && (!Number.isInteger(sortNo) || sortNo < 0 || sortNo > 999999999)) {
+        e.sortNo = '请输入 0 至 999999999 的整数'
       }
       const marketTool = this.form.accessMode === 'MARKET_TOOL'
       if (marketTool && !this.marketSettingsReady) return
-      if (this.form.accessMode === 'PORTAL_TAB' && !url) {
-        e.agentUrl = '请输入智能体访问地址'
+      if (this.isPortalTab) {
+        if (!isPortalPath(url)) e.agentUrl = '请填写门户菜单路径，例如 /caidan'
+      } else if (url && !/^https?:\/\//i.test(url)) {
+        e.agentUrl = '访问地址需以 http:// 或 https:// 开头'
       }
       const marketClientId = this.form.marketLoginMode === 'oidc' ? (this.form.marketClientId || '').trim() : ''
       if (marketTool && !url) {
@@ -732,6 +749,7 @@ export default {
       const data = {
         agentName: this.form.agentName.trim(),
         category: this.form.category,
+        sortNo,
         description: this.form.description,
         accessMode: this.form.accessMode || 'EMBED_CHAT',
         agentUrl: url || undefined,
@@ -759,6 +777,7 @@ export default {
           this.$message.success('注册成功')
         }
         this.formVisible = false
+        notifyCatalogChange()
         this.fetchList()
       } catch (e) {
         // 拦截器已提示错误
@@ -770,6 +789,7 @@ export default {
       try {
         await agentService.publish(agent.id)
         this.$message.success('已发布')
+        notifyCatalogChange()
         this.fetchList()
       } catch (e) {}
     },
@@ -777,6 +797,7 @@ export default {
       try {
         await agentService.offline(agent.id)
         this.$message.success('已下架')
+        notifyCatalogChange()
         this.fetchList()
       } catch (e) {}
     },
@@ -791,6 +812,7 @@ export default {
         onOk() {
           return agentService.remove(agent.id).then(() => {
             self.$message.success('已删除')
+            notifyCatalogChange()
             self.fetchList()
           })
         }
@@ -847,10 +869,6 @@ export default {
 .agent-cell {
   display: flex;
   align-items: center;
-  min-width: 0;
-}
-.agent-cell > div:last-child {
-  min-width: 0;
 }
 .agent-avatar {
   width: 36px;
@@ -869,26 +887,10 @@ export default {
 .agent-name {
   font-weight: 600;
   color: #16324f;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .agent-code {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
   font-size: 12px;
   color: #8c8c8c;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.agent-code .listing-type {
-  flex-shrink: 0;
-}
-.agent-code > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .action-cell a {
   margin-right: 8px;

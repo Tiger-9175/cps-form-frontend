@@ -110,6 +110,7 @@ export async function openAgentTab (code, message, options) {
       }));
     }
     tab.location.replace(data.url);
+    return true;
   } catch (e) {
     if (!tab.closed) {
       const reason = pickErrorDesc(e && e.response && e.response.data) || pickErrorDesc(e);
