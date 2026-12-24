@@ -21,6 +21,7 @@
       <a-dropdown :trigger="['click']">
         <a-button icon="sort-ascending">{{ sortLabel }} <a-icon type="down" /></a-button>
         <a-menu slot="overlay" :selected-keys="[sortBy]" @click="onSortSelect">
+          <a-menu-item key="sortNo">默认排序</a-menu-item>
           <a-menu-item key="updateTime">最近修改</a-menu-item>
           <a-menu-item key="useCount">使用最多</a-menu-item>
           <a-menu-item key="rating">评分最高</a-menu-item>
@@ -37,13 +38,10 @@
         <div v-if="section.list.length" class="agent-card-grid">
           <market-agent-card
             v-for="agent in section.list"
-            :key="agent.id"
+            :key="agent.id || agent.agentCode"
             :agent="agent"
-            :avatar="avatarGradient(agent.agentName)"
-            :mode-label="cardModeLabel(agent)"
             :capacity="capacityOf(agent)"
             :favorite="isFavorited(agent.id)"
-            :external="isExternalAgent(agent)"
             :updated="agent.__supermarket ? '' : formatDate(agent.updateTime)"
             @open="onCardClick(agent)"
             @detail="openDetail(agent)"
@@ -106,7 +104,7 @@
               {{ accessMode === 'EXTERNAL_BROWSER'
                 ? '该智能体需在系统浏览器（IE / Chrome 等）中打开使用。'
                 : accessMode === 'PORTAL_TAB'
-                  ? '该智能体将在门户顶部页签栏中以页卡方式打开。'
+                  ? '点击后将跳转到已配置的门户菜单。'
                   : '该智能体将在当前浏览器的新页签中打开。' }}<br />
               <span v-if="!currentAgent || !currentAgent.agentUrl" class="ud-hint">（管理员尚未配置访问地址）</span>
             </span>
@@ -335,8 +333,7 @@ import AgentChatView from './AgentChatView.vue'
 import '../styles/hci-buttons.css'
 import { currentUserId, currentUserName, syncCurrentUserFromServer } from '../utils/userContext'
 import { listSupermarket, listCapacity } from '../data/supermarketService'
-import { openSupermarket, isSupermarket, modeText } from '../utils/agentSso'
-import { openAgentPortalTab } from '../utils/agentPortalTab'
+import { cardActions, marketCard, modeOf, avatarGradient, notifyReviews, compareCardOrder } from '../utils/agentCards'
 import { toCapacityMap } from '../utils/capacity'
 import { markCapacityUnknown } from '../../agentMarket/capacity'
 import MarketAgentCard from '../components/MarketAgentCard.vue'
@@ -344,13 +341,14 @@ import '../styles/agent-workspace.css'
 
 export default {
   name: 'AgentMarketView',
+  mixins: [cardActions],
   components: { AgentChatView, MarketAgentCard },
   data() {
     return {
       keyword: '',
       category: '',
-      sortBy: 'updateTime',
-      loading: false,
+      sortBy: 'sortNo',
+      loading: true,
       agents: [],
       tagCategories: [],
       detailVisible: false,
@@ -370,7 +368,7 @@ export default {
       reviewTotal: 0,
       reviewPage: 1,
       reviewForm: { rating: 0, content: '' },
-      // 超市（我的那 10 张卡）的目录与运行状态，和同事的 agents 完全分开
+      // 已发布的超市应用及独立刷新的运行状态
       supermarketItems: [],
       capacityMap: {},
       capacityTimer: null
@@ -381,12 +379,13 @@ export default {
       return Array.from(new Set(this.tagCategories.concat(this.supermarketItems.map(item => item.category)).filter(Boolean)))
     },
     sortLabel() {
-      return { updateTime: '最近修改', useCount: '使用最多', rating: '评分最高' }[this.sortBy] || '最近修改'
+      return { sortNo: '默认排序', updateTime: '最近修改', useCount: '使用最多', rating: '评分最高' }[this.sortBy] || '最近修改'
     },
     filteredByKeyword() {
       const kw = this.keyword.trim().toLowerCase()
-      if (!kw) return this.agents
-      return this.agents.filter(a =>
+      const all = this.supermarketItems.concat(this.agents)
+      if (!kw) return all
+      return all.filter(a =>
         (a.agentName || '').toLowerCase().includes(kw) ||
         (a.description || '').toLowerCase().includes(kw) ||
         (a.category || '').toLowerCase().includes(kw)
@@ -400,8 +399,10 @@ export default {
         arr.sort((a, b) => (b.useCount || 0) - (a.useCount || 0))
       } else if (this.sortBy === 'rating') {
         arr.sort((a, b) => (b.rating || 0) - (a.rating || 0))
-      } else {
+      } else if (this.sortBy === 'updateTime') {
         arr.sort((a, b) => this.timeValue(b.updateTime) - this.timeValue(a.updateTime))
+      } else {
+        arr.sort(compareCardOrder)
       }
       return arr
     },
@@ -411,58 +412,17 @@ export default {
     unfavoritedAgents() {
       return this.filteredAgents.filter(a => !this.isFavorited(a.id))
     },
-    /**
-     * 超市卡片归一成同事的卡片结构。
-     *
-     * <p>这样做的好处：模板、样式、栅格全部沿用同事那一套，不需要第二套卡片组件，
-     * 视觉上就是同一片目录；两者的差别只在「点击后走哪条链路」和「有没有性能提示」。</p>
-     */
-    supermarketCards() {
-      return (this.supermarketItems || []).map(item => ({
-        __supermarket: true,
-        // id 用 code 前缀：同事的卡是数据库主键，两者混在一张网格里不能撞
-        id: 'sm-' + item.code,
-        agentCode: item.code,
-        agentName: item.name,
-        category: item.category,
-        description: item.description,
-        smMode: item.mode,
-        noticeEnabled: item.noticeEnabled !== false,
-        sortNo: item.sortNo || 0
-      }))
-    },
-    /** 超市卡片的搜索/分类过滤（与同事的 filteredAgents 同口径） */
-    filteredSupermarket() {
-      const kw = this.keyword.trim().toLowerCase()
-      const cat = this.category
-      return this.supermarketCards.filter(a => {
-        if (cat && a.category !== cat) return false
-        if (!kw) return true
-        return (a.agentName || '').toLowerCase().includes(kw) ||
-          (a.description || '').toLowerCase().includes(kw) ||
-          (a.category || '').toLowerCase().includes(kw)
-      })
-    },
-    /**
-     * 应用模式：优先用后端返回的 accessMode；
-     * 老数据为 null 时按历史约定兜底（有密钥 → 平台内对话，否则按地址打开）。
-     */
     accessMode() {
-      const a = this.currentAgent
-      if (!a) return ''
-      if (a.accessMode) return a.accessMode
-      if (a.chatEnabled !== false) return 'EMBED_CHAT'
-      return a.agentUrl ? 'NEW_TAB' : ''
+      return modeOf(this.currentAgent)
     },
-    /** 外部打开模式（系统浏览器 / 新页签 / 门户页卡） */
     isExternalMode() {
-      return this.accessMode === 'EXTERNAL_BROWSER' || this.accessMode === 'NEW_TAB' || this.accessMode === 'PORTAL_TAB'
+      return ['EXTERNAL_BROWSER', 'NEW_TAB', 'PORTAL_TAB'].includes(this.accessMode)
     },
     /** 打开按钮文案随模式变化 */
     openButtonText() {
       if (this.accessMode === 'EXTERNAL_BROWSER') return '用系统浏览器打开'
       if (this.accessMode === 'NEW_TAB') return '新页签打开'
-      if (this.accessMode === 'PORTAL_TAB') return '在门户页卡打开'
+      if (this.accessMode === 'PORTAL_TAB') return '打开门户菜单'
       return '打开智能体地址'
     },
     /** 当前智能体是否支持平台内对话（模式为 EMBED_CHAT 且已绑定密钥） */
@@ -470,20 +430,19 @@ export default {
       return this.accessMode === 'EMBED_CHAT'
         && !!(this.currentAgent && this.currentAgent.chatEnabled !== false)
     },
-    // 上下分区：收藏在前，未收藏在后；超市的卡不进收藏（收藏表按主键归档，两者不混）
+    // 上下分区：收藏在前，未收藏在后。
     sections() {
       const secs = []
       if (this.favoritedAgents.length) {
         secs.push({ key: 'fav', title: '我的收藏', list: this.favoritedAgents })
       }
-      secs.push({ key: 'all', title: '所有智能体', list: this.filteredSupermarket.concat(this.unfavoritedAgents) })
+      secs.push({ key: 'all', title: '所有智能体', list: this.unfavoritedAgents })
       return secs
     }
   },
   watch: {
-    // 首页快捷入口带 agentId 进来时，列表加载完再自动打开对应卡片
-    '$route.query.agentId'() {
-      this.openAgentFromRoute()
+    '$route'() {
+      if (!this.loading) this.openAgentFromRoute()
     }
   },
   async mounted() {
@@ -494,12 +453,11 @@ export default {
     // 本地 sessionStorage / 微前端 props 可能停留在上一个账号——强刷也无济于事，
     // 因为门户 SDK 写入的仍是旧快照。只有服务端按登录凭证返回的用户才可信。
     await syncCurrentUserFromServer()
-    await this.fetchList()
+    await this.refreshCatalog()
+    this.loading = false
     this.openAgentFromRoute()
     this.loadFavorites()
     this.loadTags()
-    // 超市的目录与状态：独立后端，失败不影响同事的目录
-    this.loadSupermarket()
     this.loadCapacity()
     this.startCapacityTimer()
     this.startUserWatch()
@@ -513,15 +471,15 @@ export default {
     this.stopCapacityTimer()
   },
   methods: {
+    refreshCatalog() {
+      return Promise.all([this.fetchList(), this.loadSupermarket()])
+    },
     async fetchList() {
-      this.loading = true
       try {
-        const res = await agentService.list({ pageNum: 1, pageSize: 500, status: 'PUBLISHED', nativeOnly: true })
+        const res = await agentService.list({ pageNum: 1, pageSize: 500, status: 'PUBLISHED', orderBy: 'sortNo', nativeOnly: true })
         this.agents = (res && res.data) || []
       } catch (e) {
         this.agents = []
-      } finally {
-        this.loading = false
       }
     },
     async loadTags() {
@@ -532,28 +490,26 @@ export default {
         /* 忽略，保留空分类 */
       }
     },
-    /** 首页快捷入口带 agentId 进入时，按同一套分流自动打开对应卡片 */
+    /** 首页评论入口仅打开评价抽屉，不能触发应用启动或计数。 */
     openAgentFromRoute() {
-      const id = this.$route && this.$route.query && this.$route.query.agentId
-      if (!id || !this.agents.length) return
-      const agent = this.agents.find(a => String(a.id) === String(id))
-      if (agent) this.onCardClick(agent)
+      if (this.$route.path !== '/acagentmarket') return
+      const { agentId, reviewId } = this.$route.query
+      const id = reviewId || agentId
+      if (!id) return
+      const agent = this.agents.concat(this.supermarketItems).find(a => String(a.id) === String(id))
+      if (!agent) return
+      if (reviewId) this.openQuickReviews(agent)
+      else if (modeOf(agent) === 'EMBED_CHAT') this.openDetail(agent)
     },
-    /**
-     * 拉超市目录。
-     *
-     * <p>后端没升级、网络不通、跨域被拦——任何一种都只让「我的 10 张卡」不显示，
-     * 同事的目录照常工作。所以这里静默失败，只在控制台留一行，不弹错误提示。</p>
-     */
     async loadSupermarket() {
       try {
         const items = await listSupermarket()
-        this.supermarketItems = items
+        this.supermarketItems = items.map(marketCard)
       } catch (e) {
         this.supermarketItems = []
       }
     },
-    /** 拉运行状态（只对超市卡片有意义；同事的卡没有算力口径） */
+    /** 刷新已启用性能监控的超市应用状态 */
     async loadCapacity() {
       try {
         this.capacityMap = toCapacityMap(await listCapacity())
@@ -572,14 +528,6 @@ export default {
         clearInterval(this.capacityTimer)
         this.capacityTimer = null
       }
-    },
-    /** 某张超市卡的运行状态 */
-    capacityOf(agent) {
-      return agent && agent.agentCode ? this.capacityMap[agent.agentCode] : null
-    },
-    /** 超市卡片的模式角标文案 */
-    smModeText(agent) {
-      return modeText(agent && agent.smMode)
     },
     onCategorySelect({ key }) {
       this.category = key || ''
@@ -607,97 +555,13 @@ export default {
       const v = s.replace(/-/g, '/')
       return v.length >= 16 ? v.slice(0, 16) : v
     },
-    /** 评分格式化：保留一位小数（4.5），无评分显示 — */
-    formatRating(r) {
-      if (r == null || isNaN(Number(r))) return '—'
-      return Number(r).toFixed(1)
-    },
-    /** 头像渐变：按名称 hash 生成固定色，提升列表辨识度 */
-    avatarGradient(name) {
-      const s = String(name || 'A')
-      let h = 0
-      for (let i = 0; i < s.length; i++) {
-        h = (h * 31 + s.charCodeAt(i)) % 360
-      }
-      return 'linear-gradient(135deg, hsl(' + h + ', 68%, 58%), hsl(' + ((h + 45) % 360) + ', 72%, 48%))'
-    },
-    /** 解析智能体的应用模式（老数据按「有密钥→平台内对话，否则按地址打开」兜底） */
-    modeOf(agent) {
-      if (!agent) return ''
-      if (agent.accessMode) return agent.accessMode
-      if (agent.chatEnabled !== false) return 'EMBED_CHAT'
-      return agent.agentUrl ? 'NEW_TAB' : ''
-    },
-    /** 是否为「外部打开」模式（系统浏览器 / 新页签 / 门户页卡） */
-    isExternalAgent(agent) {
-      const mode = this.modeOf(agent)
-      return mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB' || mode === 'PORTAL_TAB'
-    },
-    /** 卡片模式角标：超市优先，其余按访问配置显示 */
-    cardModeLabel(agent) {
-      if (agent && agent.__supermarket) return this.smModeText(agent)
-      const mode = this.modeOf(agent)
-      if (mode === 'PORTAL_TAB') return '门户页卡'
-      if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') return '外部打开'
-      return '平台内对话'
-    },
-    /**
-     * 卡片点击：外部模式的智能体直接打开浏览器/页卡，不再弹平台内对话窗。
-     * <p>门户页卡模式在当前门户页签栏新增页卡；平台内对话模式维持原行为（弹窗 + 会话）。</p>
-     */
+    avatarGradient,
     onCardClick(agent) {
       if (!agent) return
-      // 超市的卡走自己的链路（签票→IdP→免密进入），不参与同事的三模式判定
-      if (isSupermarket(agent)) {
-        const capacity = agent.noticeEnabled ? this.capacityOf(agent) : null
-        openSupermarket(agent, { message: this.$message, capacity })
-        return
-      }
-      const mode = this.modeOf(agent)
-      if (mode === 'PORTAL_TAB') {
-        this.openPortalTab(agent)
-        return
-      }
-      if (mode === 'EXTERNAL_BROWSER' || mode === 'NEW_TAB') {
-        if (!agent.agentUrl) {
-          this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
-          return
-        }
-        this.openExternal(agent, mode)
-        return
+      if (agent.__supermarket || ['PORTAL_TAB', 'NEW_TAB', 'EXTERNAL_BROWSER'].includes(modeOf(agent))) {
+        return this.openLinkedAgent(agent)
       }
       this.openDetail(agent)
-    },
-    /**
-     * 门户页卡模式：在门户顶部页签栏新增一个页卡承载 iframe，并上报使用次数。
-     */
-    openPortalTab(agent) {
-      if (!agent) return
-      if (!agent.agentUrl) {
-        this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
-        return
-      }
-      const opened = openAgentPortalTab(this.$router, agent, this.$message)
-      if (!opened) return
-      if (this.detailVisible) this.closeDetail()
-      try { agentService.use(agent.id).catch(function () { /* 忽略 */ }) } catch (e) { /* 忽略 */ }
-    },
-    /**
-     * 直接打开外部地址：新窗口（系统浏览器）或新页签。
-     * <p>注意：window.open 必须在点击事件同步调用，先打开再异步上报次数，
-     * 否则会被浏览器当成弹窗拦截。</p>
-     */
-    openExternal(agent, mode) {
-      const features = mode === 'EXTERNAL_BROWSER' ? 'width=1280,height=860' : ''
-      const win = window.open(agent.agentUrl, '_blank', features)
-      if (!win) {
-        this.$message.warning('浏览器拦截了新窗口，请允许本站弹窗后重试')
-        return
-      }
-      try { win.opener = null } catch (e) { /* 跨域时忽略 */ }
-      // 记录打开次数与调用日志（失败不影响打开）
-      try { agentService.use(agent.id).catch(function () { /* 忽略 */ }) } catch (e) { /* 忽略 */ }
-      this.$message.success(mode === 'EXTERNAL_BROWSER' ? '已在新窗口打开智能体' : '已在新页签打开智能体')
     },
     openDetail(agent) {
       this.currentAgent = agent
@@ -738,29 +602,10 @@ export default {
     /** 从评论抽屉进入智能体使用页 */
     openAgentFromQuick() {
       this.reviewQuickVisible = false
-      this.openDetail(this.currentAgent)
+      this.onCardClick(this.currentAgent)
     },
-    /**
-     * 打开智能体地址。
-     *
-     * <p>浏览器无法指定用 IE 还是 Chrome，只能按「新窗口 / 新页签」区分：
-     * EXTERNAL_BROWSER 打开独立窗口（系统默认浏览器），NEW_TAB 打开新页签。</p>
-     */
-    openAgentUrl() {
-      const url = this.currentAgent && this.currentAgent.agentUrl
-      if (!url) {
-        this.$message.warning('该智能体未配置访问地址，请联系管理员补充')
-        return
-      }
-      if (this.accessMode === 'PORTAL_TAB') {
-        this.openPortalTab(this.currentAgent)
-        return
-      }
-      if (this.accessMode === 'EXTERNAL_BROWSER') {
-        window.open(url, '_blank', 'noopener,noreferrer,width=1280,height=860')
-      } else {
-        window.open(url, '_blank', 'noopener,noreferrer')
-      }
+    async openAgentUrl() {
+      if (await this.openLinkedAgent(this.currentAgent)) this.closeDetail()
     },
     async loadFavorites() {
       const uid = currentUserId()
@@ -954,6 +799,7 @@ export default {
           userName: this.getCurrentUserName()
         })
         this.$message.success('回复成功')
+        this.refreshDetailRating()
         owner._replyText = ''
         owner._replyInputOpen = false
         // 刷新顶级评论的回复列表与计数，并展开
@@ -969,17 +815,9 @@ export default {
     async refreshDetailRating() {
       try {
         const res = await agentService.detail(this.currentAgent.id)
-        if (res && res.data) {
-          this.$set(this.currentAgent, 'rating', res.data.rating)
-          this.$set(this.currentAgent, 'ratingCount', res.data.ratingCount)
-          const idx = this.agents.findIndex(a => a.id === this.currentAgent.id)
-          if (idx >= 0) {
-            this.$set(this.agents[idx], 'rating', res.data.rating)
-            this.$set(this.agents[idx], 'ratingCount', res.data.ratingCount)
-          }
-        }
+        if (res && res.data) notifyReviews(res.data)
       } catch (e) {
-        /* 忽略 */
+        /* 统计刷新失败不影响已提交的评价 */
       }
     },
     getCurrentUserName() {

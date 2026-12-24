@@ -124,6 +124,7 @@ import ConversationSidebar from '../components/ConversationSidebar.vue'
 import ChatMessage from '../components/ChatMessage.vue'
 import ChatComposer from '../components/ChatComposer.vue'
 import agentService from '../data/agentService'
+import { notifyUsage } from '../utils/agentCards'
 import agentChatService from '../data/agentChatService'
 import { plainText } from '../utils/markdown'
 
@@ -526,6 +527,7 @@ export default {
         assistantMessage.createTime = this.nowText()
         this.streamingMessageId = null
         this.syncConversationMeta(event.conversationId, 2)
+        if (this.agent) notifyUsage(this.agent.id)
       } else if (event.type === 'error') {
         if (event.answer) assistantMessage.content = event.answer
         if (event.messageId) assistantMessage.id = event.messageId
